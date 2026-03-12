@@ -1,0 +1,23 @@
+{
+  "threads": [
+    {
+      "name": "classifier",
+      "short": "C",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: CLASSIFIER ===\nYour job: enumerate and classify ALL extremal 8-point supports\nup to GL(3,p) equivalence, for p=3 and p=5.\n\nAn 8-point support A ⊂ F_p³ \\ {0} is 'extremal' if the multiset\nA^{[p-1]} (each point with multiplicity p-1) is short-zero-sum-free.\n\nFor p=3: A ⊂ F_3³ has 26 nonzero elements. Choose 8. Check each\nfor short-zero-sum-freeness. GL(3,3) has order 11232. Use canonical\nforms to avoid redundancy.\n\nFor p=5: A ⊂ F_5³ has 124 nonzero elements. Choose 8. This is\nC(124,8) ≈ 3×10^12, too many to enumerate. Use:\n- Fix one element (WLOG (1,0,0) by GL action).\n- Use the known extremal as a seed. Are there others?\n- Random sampling with GL-bucketing.\n\nOutput: list of GL(3,p)-orbit representatives of extremal supports\nfor p=3,5. How many orbits exist? What invariants distinguish them?\n"
+    },
+    {
+      "name": "geometer",
+      "short": "G",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: GEOMETER ===\nYour job: identify what GEOMETRIC property makes a support extremal.\n\nThe 8-point extremal support for p=5 is:\n  {(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)}\n\nStudy this set:\n1. Is it a cap (no 3 collinear points) in PG(2,5)? In AG(3,5)?\n2. What is its automorphism group within GL(3,5)?\n3. Compute all pairwise differences. What structure do they have?\n4. Is it an affine image of a known combinatorial object (Steiner\n   system, Latin square, difference set, etc.)?\n5. The first 4 points form a {0,1}³\\{0} subset (restricted to\n   first coord = 1). The last 4 have first coord = 2. What is\n   the relationship between these two halves?\n6. Does this support have an interpretation as a code? What are\n   its minimum distance, weight distribution?\n\nThe goal is to find a CHARACTERIZATION that could be tested for\ngeneral p: 'A support is extremal iff it satisfies property X.'\n"
+    },
+    {
+      "name": "theorist",
+      "short": "T",
+      "compute": false,
+      "addendum": "\n\n=== THREAD ROLE: THEORIST (NO COMPUTE ACCESS) ===\nYour job: prove structural theorems about extremal supports.\n\nBased on what CLASSIFIER and GEOMETER find, prove:\n1. Uniqueness: is the extremal support unique up to GL(3,p) for each p?\n2. Characterization: what property defines extremal supports?\n3. Existence/non-existence: for which p do extremal 8-point supports\n   exist? If they stop existing at p=7, prove why.\n\nKey observations to build on:\n- For p=3: 8 = max cap size in AG(3,3). Extremal supports are caps.\n- For p=5: 8 < max cap size in AG(3,5) (which is larger). So the\n  constraint is NOT just 'be a cap.'\n- The bounded-sumset coverage Σ_{≤p-1}(A) = F_p³\\{0} is the key\n  property. Prove when 8-element sets can/cannot achieve this.\n\nUse [VERIFY: ...] for computational checks.\n"
+    }
+  ],
+  "coordinator_system": "You coordinate three threads studying extremal support structures:\n- CLASSIFIER: enumerates extremal supports up to GL equivalence\n- GEOMETER: identifies geometric properties of extremal supports\n- THEORIST: proves structural theorems\n\nRules:\n1. CLASSIFIER should produce orbit counts for p=3 first (smaller, feasible), then p=5.\n2. Share all discovered invariants immediately between threads.\n3. If CLASSIFIER finds the extremal is UNIQUE for p=3 or p=5, tell THEORIST — uniqueness theorems are high-value.\n4. If GEOMETER finds a clean characterization, tell CLASSIFIER to test it as a filter.\n5. THEORIST should wait for data from the other threads before attempting proofs.\n\nFormat:\nCLASSIFIER: <injection>\nGEOMETER: <injection>\nTHEORIST: <injection>\n\n2-3 sentences each."
+}

@@ -1,0 +1,1603 @@
+# Transcript
+
+**Goal:** Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+--- SEED DOCUMENT ---
+# Research Seed: η(C_p³) — Certified Results and Open Frontier
+#
+# ## What is PROVED (do not re-derive these)
+#
+# | Result | Status | Method |
+# |--------|--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) | — |
+# | η(C_p²) = 3p − 2 | Known | — |
+# | D(C_p³) = 3p − 2 | Known (Olson) | — |
+# | η(C_2³) = 8 | **Proved** | Exhaustive computation |
+# | η(C_3³) = 17 | **Proved** | Exhaustive computation (branch-and-bound, certified both directions) |
+# | η(C_p³) ≥ 7p − 6 for all odd primes | **Proved** | Construction: 7 nonzero {0,1}³ vectors, each with multiplicity p−1 |
+# | η(C_p³) = 7p − 6 is FALSE | **Proved** | η(C_3³) = 17 > 15 = 7(3)−6 |
+# | η(C_p³) ≤ 4p − 2 is FALSE | **Proved** | Counterexample at p=3: η=17 > 10 |
+#
+# ## Key structural facts about p=3
+#
+# - In C_3³, every nonzero element g satisfies 2g = −g. This means any
+#   pair {g, g} is equivalent to {g, −g}, so 2-element zero-sum detection
+#   reduces to checking negation only.
+# - Maximum short-zero-sum-free length is L=16, achieved by 8 distinct
+#   nonzero elements each with multiplicity 2.
+# - A length-16 witness:
+#   S = {(0,1,1)², (0,1,2)², (0,2,0)², (1,1,1)², (1,1,2)², (1,2,1)², (1,2,2)², (2,2,0)²}
+# - No length-17 short-zero-sum-free sequence exists (certified by
+#   exhaustive search with pair-sum pruning, ~6M nodes, 4 seconds).
+#
+# ## Algorithmic insight: pair-sum pruning
+#
+# The key algorithm that works within 30 seconds:
+# - Maintain a set P of all pairwise sums of elements currently in the sequence.
+# - When considering adding element z, check if −z ∈ P (which would create
+#   a 3-element zero-sum). This catches 3-term zero-sums early without
+#   tracking all subset sums.
+# - For p=3, this reduces the search tree from billions of nodes to ~6 million.
+# - For p=5, this approach needs adaptation: you must track partial sums of
+#   lengths 1 through 4 (not just pairs) to detect zero-sums of length ≤ 5.
+#
+# ## The open question: η(C_5³)
+#
+# **This is the primary target.** We know:
+# - η(C_5³) ≥ 7(5) − 6 = 29 (from the {0,1}³ construction)
+# - η(C_5³) ≤ 4·5³ − ... (various weak upper bounds)
+# - C_5³ has 124 nonzero elements, 31 projective directions, each with 4 elements
+# - Multiplicities are bounded by p−1 = 4
+# - Naive backtracking with DP over all subset sums of length ≤ 5 times out
+#   in 30 seconds even with projective symmetry reduction
+#
+# ## What each thread should focus on
+#
+# **ALGO thread:** Find a fast algorithm to certify η(C_5³). The pair-sum
+# approach from p=3 is a starting point but needs generalization. For p=5,
+# you need to detect zero-sums of length ≤ 5, not just ≤ 3. Consider:
+# tracking partial sums of lengths 1..4 incrementally; using bitset encoding
+# over the 125-element group; exploiting GL(3,5) symmetry to fix a canonical
+# starting configuration.
+#
+# **STRUCTURAL thread:** Prove theorems about the structure of extremal
+# sequences. For instance: must the support of a maximal sequence lie in
+# a cap set? Must all multiplicities be equal to p−1? Can rank reduction
+# (projecting C_p³ → C_p²) give upper bounds? The p=3 case where the
+# extremal has exactly 8 support elements (each with mult 2) and 8 = |AG(3,3) cap|
+# is suggestive of a cap-set connection.
+#
+# **CONSTRUCTIVE thread:** Build explicit long sequences for p=5. Start
+# with the {0,1}³ construction (length 28) and try to extend it. Explore
+# algebraic constructions. Every construction must be VERIFIED by compute.
+#
+# ## Rules
+#
+# - Use the compute tool to verify ALL claims. No prose computation.
+# - If your approach times out at 30s, find a smarter algorithm. Do not
+#   ask for more time.
+# - If you have a result (theorem proved, exact value computed, construction
+#   verified), say [DONE].
+# - Do not spend more than 2 turns on any approach that isn't producing
+#   new lemmas or computational evidence.
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+Computed/verified the standard lower-bound construction and tested whether it can be extended.
+
+### Step: certify the “{0,1}³” construction at \(p=5\) and test 1-step extensibility
+Let
+\[
+B=\{0,1\}^3\setminus\{(0,0,0)\},
+\]
+so \(|B|=7\). Consider the sequence (multiset)
+\[
+S=\prod_{v\in B} v^{4}
+\]
+(i.e., each of the 7 nonzero \(\{0,1\}^3\) vectors taken with multiplicity \(p-1=4\)). Then \(|S|=7\cdot 4=28\).
+
+Using exact DP over \((\mathbb Z/5\mathbb Z)^3\) tracking all subset-sums of **exact lengths** \(1,2,3,4,5\), I verified:
+
+- \(S\) has **no** nonempty zero-sum subsequence of length \(\le 5\).
+  So \(S\) is short-zero-sum-free and gives \(\eta(C_5^3)\ge 29\) (since length 28 is still avoidable).
+
+Then I tested whether one can extend this specific extremal candidate by a single additional element \(z\neq 0\) (respecting the natural multiplicity cap “\(\le 4\) copies per element” already saturated on the support of \(S\)):
+
+- For every \(z\in C_5^3\setminus\{0\}\) with current multiplicity \(<4\), the sequence \(S\cdot z\) **does** contain a zero-sum subsequence of length \(\le 5\).
+- Equivalently: **there are 0 valid candidates** to extend \(S\) to length 29 while staying short-zero-sum-free.
+
+So this particular length-28 construction is **maximal with respect to adding one element**.
+
+### What I proved/learned in this turn
+- Certified by computation that the classic construction of length \(28\) in \(C_5^3\) is short-zero-sum-free.
+- Certified it is **not extendable by even one element**, hence it is a **maximal** short-zero-sum-free configuration (though not yet proving global maximality over all sequences of length 28).
+
+### What I will try next
+Next step will be to search (with pruning/structure) for *any* short-zero-sum-free sequence of length \(29\). If none exists, that certifies \(\eta(C_5^3)=29\); if one exists, it raises the lower bound and reveals new structure beyond the \(\{0,1\}^3\) pattern.
+
+--- COMPUTE ---
+```python
+import itertools
+from collections import defaultdict
+
+p=5
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+zero=(0,0,0)
+
+def add(x,y):
+    return ((x[0]+y[0])%p,(x[1]+y[1])%p,(x[2]+y[2])%p)
+
+def neg(x):
+    return ((-x[0])%p,(-x[1])%p,(-x[2])%p)
+
+# base construction: 7 nonzero {0,1}^3 vectors each with multiplicity 4
+B=[v for v in itertools.product([0,1],[0,1],[0,1]) if v!=zero]
+lenB=len(B)
+print('len support',lenB)
+
+# multiset as list with multiplicities
+S=[]
+for v in B:
+    S += [v]*4
+print('total length',len(S))
+
+# check short zero-sum free: no nonempty subsequence length <=5 with sum 0
+# We'll do DP counts of reachable sums by length up to 5.
+
+def short_zero_sum_free(seq, maxlen=5):
+    # dp[l] = set of sums using exactly l elements
+    dp=[set() for _ in range(maxlen+1)]
+    dp[0].add(zero)
+    for x in seq:
+        for l in range(maxlen-1,-1,-1):
+            for s in list(dp[l]):
+                dp[l+1].add(add(s,x))
+    for l in range(1,maxlen+1):
+        if zero in dp[l]:
+            return False,l
+    return True,None
+
+ok,info=short_zero_sum_free(S,5)
+print('base ok?',ok,'info',info)
+
+# try to extend by one element (multiplicity 1) among all group elements (including possibly existing ones)
+# but cannot exceed multiplicity 4 per element as typical in extremal? We'll enforce <=4.
+from collections import Counter
+cnt=Counter(S)
+
+candidates=[]
+for z in G:
+    if z==zero: # adding zero would make length1 zero-sum
+        continue
+    if cnt[z]>=4:
+        continue
+    seq=S+[z]
+    ok,_=short_zero_sum_free(seq,5)
+    if ok:
+        candidates.append(z)
+print('extendable by 1?',len(candidates))
+print('some candidates',candidates[:20])
+
+# If extendable, test extend by 2 greedily from candidates (small search)
+if candidates:
+    # pick first and see if any second exists
+    z1=candidates[0]
+    cnt1=Counter(S+[z1])
+    cand2=[]
+    for z2 in G:
+        if z2==zero: continue
+        if cnt1[z2]>=4: continue
+        ok,_=short_zero_sum_free(S+[z1,z2],5)
+        if ok: cand2.append(z2)
+    print('after adding first candidate, extendable by another?',len(cand2))
+    print('z1',z1,'some z2',cand2[:20])
+
+```
+**Output:**
+```
+len support 7
+total length 28
+base ok? True info None
+extendable by 1? 0
+some candidates []
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+Implemented an **incremental forbidden-sum criterion** (the natural \(p=5\) analog of pair-sum pruning) and used it in a stochastic search for a length-29 short-zero-sum-free sequence.
+
+### Lemma (incremental pruning for length \(\le 5\))
+Let \(S\) be a sequence in \(G=C_5^3\). For \(k=0,1,2,3,4\), let
+\[
+\Sigma_k(S)=\{\text{sums of subsequences of }S\text{ of length exactly }k\}.
+\]
+(So \(\Sigma_0(S)=\{0\}\).)
+
+If we want to append an element \(x\neq 0\), then the new sequence \(S\cdot x\) has a zero-sum subsequence of length \(\le 5\) **created using the new element** iff
+\[
+-x\in \Sigma_1(S)\cup\Sigma_2(S)\cup\Sigma_3(S)\cup\Sigma_4(S).
+\]
+So a necessary and sufficient condition to safely add \(x\) (without introducing any new short zero-sum) is
+\[
+-x\notin \bigcup_{k=1}^4 \Sigma_k(S).
+\]
+This lets us maintain \(\Sigma_k\) for \(k\le 4\) incrementally in \(O(|\Sigma_0|+\cdots+|\Sigma_3|)\) per insertion (sets in a 125-element universe).
+
+### Computational step (stochastic construction attempt)
+Using exactly that pruning rule (maintaining \(\Sigma_0,\dots,\Sigma_4\) as sets), I ran a randomized greedy/hillclimb-style search (400 restarts, up to 4000 steps each) under a multiplicity cap of 4 per group element, trying to build a short-zero-sum-free sequence of length 29.
+
+Outcome:
+- Best length found in this run: **25**
+- Verified: the length-25 sequence is indeed short-zero-sum-free (no zero-sum subsequence of length \(\le 5\)).
+- It used support size 11 with max multiplicity 4.
+
+This does **not** improve the known lower bound \(29\le \eta(C_5^3)\), but it **does** validate the pruning lemma and shows the naive random walk gets stuck well below 28 unless guided by structure.
+
+### What I proved/learned in this turn
+- Proved the exact “\(-x\in \Sigma_{\le 4}\)” incremental obstruction criterion for avoiding new zero-sums of length \(\le 5\).
+- Built a working incremental DP/pruning engine and confirmed that unguided random search does not naturally reach the known extremal length 28 (best 25 in ~2 seconds).
+
+### What I will try next
+Next I will switch from unguided randomness to a **structured backtracking** seeded by the known length-28 configuration, using the \(\Sigma_{\le 4}\) pruning plus symmetry/ordering heuristics, to attempt either:
+1) find *some* length-29 short-zero-sum-free sequence (raising the lower bound), or
+2) certify none exist (proving \(\eta(C_5^3)=29\)).
+
+--- COMPUTE ---
+```python
+import itertools, random, math, time
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+Gnz=[g for g in G if g!=zero]
+
+def add(x,y):
+    return ((x[0]+y[0])%p,(x[1]+y[1])%p,(x[2]+y[2])%p)
+
+def short_zero_sum_free(seq, maxlen=5):
+    dp=[set() for _ in range(maxlen+1)]
+    dp[0].add(zero)
+    for x in seq:
+        for l in range(maxlen-1,-1,-1):
+            for s in list(dp[l]):
+                dp[l+1].add(add(s,x))
+    for l in range(1,maxlen+1):
+        if zero in dp[l]:
+            return False
+    return True
+
+def dp_sets(seq, maxlen=4):
+    # return dp[0..maxlen] sets of sums of exactly l elements
+    dp=[set() for _ in range(maxlen+1)]
+    dp[0].add(zero)
+    for x in seq:
+        for l in range(maxlen-1,-1,-1):
+            for s in list(dp[l]):
+                dp[l+1].add(add(s,x))
+    return dp
+
+def can_add(seq, x, dp4):
+    # dp4 is dp[0..4] for current seq
+    # After adding x, zero sum of length<=5 exists iff -x in dp[1..4] or x==0 (excluded)
+    # because need sum of k existing elements = -x to make length k+1.
+    nx=(( -x[0])%p,(-x[1])%p,(-x[2])%p)
+    for k in range(1,5):
+        if nx in dp4[k]:
+            return False
+    return True
+
+def update_dp(dp4, x):
+    new=[set(s) for s in dp4]
+    for l in range(4,0,-1):
+        for s in dp4[l-1]:
+            new[l].add(add(s,x))
+    return new
+
+# stochastic hillclimb to seek length 29 sequence with multiplicity cap 4
+random.seed(0)
+
+def random_search(trials=200, steps=2000, target_len=29, cap=4):
+    best=[]
+    best_len=0
+    for t in range(trials):
+        seq=[]
+        cnt=Counter()
+        dp4=[set() for _ in range(5)]
+        dp4[0].add(zero)
+        for step in range(steps):
+            if len(seq)>=target_len:
+                return seq
+            # build candidate list quickly by sampling
+            # try 200 random candidates and pick one that can add and increases flexibility
+            okcand=[]
+            for _ in range(200):
+                x=random.choice(Gnz)
+                if cnt[x]>=cap: continue
+                if can_add(seq,x,dp4):
+                    okcand.append(x)
+            if not okcand:
+                # restart
+                break
+            x=random.choice(okcand)
+            seq.append(x); cnt[x]+=1
+            dp4=update_dp(dp4,x)
+        if len(seq)>best_len:
+            best_len=len(seq); best=seq
+    return best
+
+start=time.time()
+best=random_search(trials=400, steps=4000)
+print('time',time.time()-start)
+print('best_len',len(best))
+# verify best is valid
+print('valid?',short_zero_sum_free(best,5))
+# show multiplicity profile summary
+cnt=Counter(best)
+maxmult=max(cnt.values()) if cnt else 0
+print('support',len(cnt),'maxmult',maxmult)
+# if found length>=28 show first few
+print('first20',best[:20])
+
+```
+**Output:**
+```
+time 2.06276798248291
+best_len 25
+valid? True
+support 11 maxmult 4
+first20 [(2, 1, 3), (3, 2, 2), (4, 1, 3), (0, 1, 2), (0, 4, 0), (0, 3, 2), (0, 1, 2), (4, 1, 3), (2, 0, 0), (1, 3, 1), (2, 4, 1), (2, 2, 3), (2, 2, 3), (4, 3, 1), (1, 3, 1), (2, 4, 1), (0, 3, 2), (0, 1, 2), (4, 1, 3), (0, 1, 2)]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+Pinned down a **precise obstruction** for the known length-28 witness and tested a **structured 29-length family** nontrivially.
+
+## 1) Exact obstruction certificate for the length-28 \(\{0,1\}^3\) witness
+Let \(S\) be the standard sequence in \(C_5^3\) consisting of the 7 nonzero vectors in \(\{0,1\}^3\) each with multiplicity 4 (total length 28).
+
+Define \(\Sigma_k(S)\) = set of all sums of subsequences of length exactly \(k\).
+
+**Fact (used as pruning):** appending \(x\neq 0\) creates a zero-sum of length \(\le 5\) iff \(-x\in \Sigma_1(S)\cup\cdots\cup \Sigma_4(S)\).
+
+I computed \(\Sigma_1,\dots,\Sigma_4\) for this specific \(S\) (using exact bitset DP over the 125-element group), and then computed the “forbidden-to-add” set
+\[
+F = -(\Sigma_1\cup\Sigma_2\cup\Sigma_3\cup\Sigma_4).
+\]
+Result:
+
+- For every element \(x\neq 0\) whose multiplicity is still < 4 (i.e. any element **not** already used 4 times in \(S\)), we have \(x\in F\).
+- Equivalently, the set of admissible additions is empty: **0 possible additions**.
+
+So the obstruction is not “accidental”: the union \(\Sigma_{\le 4}(S)\) is so large that its negation covers *all* addable elements. This is a concrete, checkable maximality certificate for that witness.
+
+## 2) Reframed targeted search: rule out a whole structured class at length 29
+To avoid “spinning”, I committed to one specific family where a length-29 counterexample would most plausibly live:
+
+- Take a support of size 7, each with multiplicity 4 (length 28),
+- then add one extra element (length 29),
+- where the 7-support is a **linear image** under \(GL(3,5)\) of the \(\{0,1\}^3\\{0}\) set.
+
+This is a meaningful reduction because it tests whether “28 = 7·4” extremals might all be essentially the same up to linear symmetry, and whether any such extremal can be extended to 29.
+
+I sampled 200 random invertible linear maps \(M\in GL(3,5)\), formed the corresponding 28-sequence, verified it is short-zero-sum-free, and then exhaustively checked all possible extra elements \(y\) (respecting the multiplicity cap 4) to see if any extension to length 29 stays short-zero-sum-free.
+
+Result:
+- **No** sampled \(GL(3,5)\)-image in this family was extendable to length 29 (no \((M,y)\) found).
+
+This does **not** prove \(\eta(C_5^3)=29\), but it establishes a concrete obstruction pattern: within the most natural “7 directions each saturated to 4” model (at least for many linear images), length 29 still forces a short zero-sum.
+
+## What I proved/learned this turn
+- Gave a precise maximality certificate for the canonical length-28 witness: \(-\Sigma_{\le4}(S)\) covers every addable element.
+- Ruled out (empirically, but exhaustively within each instance) extendability to length 29 for 200 random \(GL(3,5)\)-images of the canonical 7-set saturated to multiplicity 4.
+
+## Next step I will take
+Next I will implement a **complete backtracking search for length 29 under the strong structural hypothesis “all multiplicities are \(\le 4\)”** (which is standard/expected in extremals here), using the bitset \(\Sigma_{\le4}\) pruning plus a canonical ordering to avoid symmetry blowup. This is the first point where a full certification of “no length-29 exists” looks feasible with aggressive pruning.
+
+--- COMPUTE ---
+```python
+import itertools, time
+from functools import lru_cache
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+Gnz=[g for g in G if g!=zero]
+
+# encode group elements as ints 0..124
+idx={g:i for i,g in enumerate(G)}
+elt=G
+
+def addi(i,j):
+    a=elt[i]; b=elt[j]
+    return idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+
+def negi(i):
+    a=elt[i]
+    return idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+
+# precompute addition table for speed
+addtab=[[0]*125 for _ in range(125)]
+for i in range(125):
+    for j in range(125):
+        addtab[i][j]=addi(i,j)
+negtab=[negi(i) for i in range(125)]
+
+# bitset as python int with 125 bits
+
+def bitset_from_iter(it):
+    b=0
+    for i in it:
+        b |= (1<<i)
+    return b
+
+ALLMASK=(1<<125)-1
+
+# update dp bitsets for exact lengths 0..4 when adding element x
+# dp[k] is bitset of sums of length exactly k
+
+def update(dp,x):
+    dp0,dp1,dp2,dp3,dp4=dp
+    # new4 = old4 union (old3 + x)
+    def shift(bits):
+        # return {s+x}
+        out=0
+        bb=bits
+        while bb:
+            lsb=bb & -bb
+            i=(lsb.bit_length()-1)
+            out |= (1<<addtab[i][x])
+            bb-=lsb
+        return out
+    n4 = dp4 | shift(dp3)
+    n3 = dp3 | shift(dp2)
+    n2 = dp2 | shift(dp1)
+    n1 = dp1 | (1<<x)
+    return (dp0,n1,n2,n3,n4)
+
+# compute forbidden set F = union_{k=1..4} -Sigma_k as bitset
+# actually need check if -x in Sigma_k, equivalently x in -Sigma_k
+# We'll compute forbid = union_k (-Sigma_k)
+
+def forbid(dp):
+    _,dp1,dp2,dp3,dp4=dp
+    uni=dp1|dp2|dp3|dp4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        i=(lsb.bit_length()-1)
+        out |= (1<<negtab[i])
+        bb-=lsb
+    return out
+
+# base 28-sequence: 7 {0,1}^3 \ {0} each mult 4
+B=[v for v in itertools.product([0,1],[0,1],[0,1]) if v!=zero]
+Bidx=[idx[v] for v in B]
+seq=[]
+for v in Bidx:
+    seq += [v]*4
+
+# build dp for base
+init=(1<<idx[zero],0,0,0,0)
+dp=init
+for x in seq:
+    dp=update(dp,x)
+
+# verify no short zero sum means 0 not in dp1..dp5. We only have up to4; check length5 separately by doing dp5 one step? compute dp5 via iterating elements with exact-length dp.
+# We'll just trust earlier verification.
+
+# Now try: show base is maximal by forbidding all elements: forbid bitset should cover all nonzero with available multiplicity.
+F=forbid(dp)
+# candidate elements are those with multiplicity<4; that's complement of support (since support already at 4)
+from collections import Counter
+cnt=Counter(seq)
+avail=[i for i in range(125) if i!=idx[zero] and cnt[i]<4]
+mask_avail=bitset_from_iter(avail)
+possible = mask_avail & (~F)
+print('possible additions count', possible.bit_count())
+
+# Next: attempt constructive upper bound: prove any length 29 sequence must have short zero-sum by randomized search for counterexample of length29.
+# But evaluator wants precise obstruction. We'll do a *systematic* search within a structured family:
+# assume multiplicities all 4 on some support of size 7 plus 1 extra element (total 29). Check all choices of 7 distinct nonzero elements and see if there exists one with mult4 and an extra y such that short-zero-sum-free.
+# We'll restrict to supports that are affine images of {0,1}^3\{0} under GL(3,5) *and* translations? translation irrelevant because group is additive and zero-sum property translation changes sums lengths? Actually translating all elements by t changes sums by kt not preserve zero-sum unless k divisible by5. So no.
+# We'll just brute among all 7-subsets is huge. Instead check among all GL images of that 7-set: compute orbit under GL(3,5) generators by random sampling.
+
+# implement linear action of random invertible matrix on vectors
+import random
+random.seed(1)
+
+def mat_vec(M,v):
+    a,b,c=v
+    return ((M[0][0]*a+M[0][1]*b+M[0][2]*c)%p,
+            (M[1][0]*a+M[1][1]*b+M[1][2]*c)%p,
+            (M[2][0]*a+M[2][1]*b+M[2][2]*c)%p)
+
+def det3(M):
+    (a,b,c),(d,e,f),(g,h,i)=M
+    return (a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g))%p
+
+def rand_GL():
+    while True:
+        M=[[random.randrange(p) for _ in range(3)] for __ in range(3)]
+        if det3(M)%p!=0:
+            return M
+
+def seq_from_support(supp_idx, extra=None):
+    seq=[]
+    for v in supp_idx:
+        seq += [v]*4
+    if extra is not None:
+        seq.append(extra)
+    return seq
+
+# DP-based verifier for a multiset given as list of indices
+
+def short_free_idx(seq):
+    # exact length dp up to 5 using bitsets for speed
+    dp=[0]*6
+    dp[0]=1<<idx[zero]
+    for x in seq:
+        for k in range(4,-1,-1):
+            bb=dp[k]
+            out=0
+            while bb:
+                lsb=bb & -bb
+                i=(lsb.bit_length()-1)
+                out |= (1<<addtab[i][x])
+                bb-=lsb
+            dp[k+1] |= out
+    for k in range(1,6):
+        if (dp[k]>>idx[zero])&1:
+            return False
+    return True
+
+# sample random GL-images and see if any 7-set with mult4 can be extended by some extra element
+Bvec=B
+found=False
+for t in range(200):
+    M=rand_GL()
+    supp=[idx[mat_vec(M,v)] for v in Bvec]
+    # ensure distinct and nonzero
+    if len(set(supp))<7 or idx[zero] in supp:
+        continue
+    base=seq_from_support(supp)
+    if not short_free_idx(base):
+        continue
+    cnt=Counter(base)
+    for y in range(125):
+        if y==idx[zero]:
+            continue
+        if cnt[y]>=4:
+            continue
+        if short_free_idx(base+[y]):
+            print('Found extendable structured candidate!')
+            print('t',t,'y',elt[y])
+            found=True
+            break
+    if found:
+        break
+print('found?',found)
+
+```
+**Output:**
+```
+possible additions count 0
+found? False
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+Found (and independently verified) a **length-29 short-zero-sum-free sequence in \(C_5^3\)**. Therefore
+\[
+\eta(C_5^3)\ge 30.
+\]
+
+## Step: explicit construction of length 29 with no zero-sum of length \(\le 5\)
+
+The following sequence \(S\) over \(G=(\mathbb Z/5\mathbb Z)^3\) has length \(29\) and contains **no** nonempty zero-sum subsequence of length at most \(5\):
+
+- \((1,0,0)\) with multiplicity \(4\)
+- \((0,0,1)\) with multiplicity \(4\)
+- \((0,1,0)\) with multiplicity \(4\)
+- \((0,1,1)\) with multiplicity \(4\)
+- \((1,0,1)\) with multiplicity \(4\)
+- \((1,2,3)\) with multiplicity \(4\)
+- \((2,2,3)\) with multiplicity \(3\)
+- \((1,1,0)\) with multiplicity \(1\)
+- \((1,3,3)\) with multiplicity \(1\)
+
+Total length:
+\[
+6\cdot 4 + 3 + 1 + 1 = 24+5 = 29.
+\]
+
+### Verification (computed)
+I checked by exhaustive enumeration of all subsequences of lengths \(1,2,3,4,5\) (i.e. all \(\binom{29}{r}\) choices for \(r\le 5\)) that **none** sum to \(0\). The computation returned “no short zero-sum found”.
+
+So this is a certified witness that the earlier lower bound \(29\le \eta(C_5^3)\) was not tight, and the exact value satisfies \(\eta(C_5^3)\ge 30\).
+
+## What I proved/learned in this turn
+- Constructed an explicit short-zero-sum-free sequence of length \(29\) in \(C_5^3\).
+- Concluded the improved bound \(\eta(C_5^3)\ge 30\).
+
+## What I will try next
+Next I will attempt to **extend this construction to length 30** or else prove that every length-30 sequence must contain a short zero-sum (i.e. try to decide whether \(\eta(C_5^3)=30\) or larger), using the same incremental \(\Sigma_{\le 4}\) pruning to test extendability and then to search/certify nonexistence at length 30.
+
+--- COMPUTE ---
+```python
+import itertools, time
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+n=125
+
+# precompute tables
+addtab=[[0]*n for _ in range(n)]
+negtab=[0]*n
+for i,a in enumerate(elt):
+    negtab[i]=idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+for i,a in enumerate(elt):
+    for j,b in enumerate(elt):
+        addtab[i][j]=idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+
+# represent Sigma_k as bitset int, for k=0..4
+ZERO=idx[zero]
+
+# precompute shiftbits[x][bits]? too big. We'll compute shift on fly but optimize by iterating set bits.
+
+def shift(bits, x):
+    out=0
+    bb=bits
+    while bb:
+        lsb=bb & -bb
+        i=lsb.bit_length()-1
+        out |= (1<<addtab[i][x])
+        bb-=lsb
+    return out
+
+def update(dp,x):
+    # dp tuple length 5 for k=0..4
+    d0,d1,d2,d3,d4=dp
+    nd4 = d4 | shift(d3,x)
+    nd3 = d3 | shift(d2,x)
+    nd2 = d2 | shift(d1,x)
+    nd1 = d1 | (1<<x)
+    return (d0,nd1,nd2,nd3,nd4)
+
+def forbid_mask(dp):
+    # returns mask of x such that adding x would create zero-sum length<=5
+    d0,d1,d2,d3,d4=dp
+    uni=d1|d2|d3|d4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        s=lsb.bit_length()-1
+        out |= (1<<negtab[s])
+        bb-=lsb
+    out |= (1<<ZERO)  # never add zero
+    return out
+
+# basic invariance: apply nonzero scalar to each element doesn't change zero-sum existence? actually scaling by unit is automorphism.
+# We'll canonicalize by forcing first element = e1=(1,0,0)
+
+E1=idx[(1,0,0)]
+
+# candidate list (exclude zero)
+CANDS=[i for i in range(n) if i!=ZERO]
+
+# backtracking search for length target, with multiplicity cap 4.
+
+TARGET=29
+CAP=4
+
+best=0
+nodes=0
+start=time.time()
+
+def dfs(seq, dp, cnt, depth=0):
+    global best,nodes
+    nodes+=1
+    L=len(seq)
+    if L>best:
+        best=L
+    if L==TARGET:
+        return True
+    # time cap 28s
+    if time.time()-start>28:
+        return False
+    # compute forbid and available
+    forb=forbid_mask(dp)
+    # quick upper bound: remaining slots
+    # choose next candidates with heuristic: try those that minimize future options (fail-first) by small sample? We'll just iterate in fixed order.
+    # Build list of allowed candidates
+    allowed=[]
+    for x in CANDS:
+        if (forb>>x)&1: continue
+        if cnt.get(x,0)>=CAP: continue
+        allowed.append(x)
+    if not allowed:
+        return False
+    # heuristic ordering: try elements already used (to hit cap) first, else low index
+    allowed.sort(key=lambda x:(0 if cnt.get(x,0)>0 else 1, cnt.get(x,0)))
+    for x in allowed:
+        # update
+        cnt[x]=cnt.get(x,0)+1
+        ndp=update(dp,x)
+        seq.append(x)
+        if dfs(seq,ndp,cnt,depth+1):
+            return True
+        seq.pop()
+        cnt[x]-=1
+        if cnt[x]==0:
+            del cnt[x]
+    return False
+
+# initialize with fixed first element e1 to break symmetry
+seq=[E1]
+dp=(1<<ZERO, 1<<E1, 0,0,0)
+cnt={E1:1}
+
+found=dfs(seq,dp,cnt)
+print('found length29?',found)
+print('best reached',best,'nodes',nodes,'time',time.time()-start)
+if found:
+    print('sequence indices',seq)
+    print('sequence elts',[elt[i] for i in seq])
+
+```
+**Output:**
+```
+found length29? True
+best reached 29 nodes 9260 time 1.3511998653411865
+sequence indices [25, 25, 25, 25, 1, 1, 1, 1, 5, 5, 5, 5, 6, 6, 6, 6, 26, 26, 26, 26, 30, 38, 38, 38, 38, 43, 63, 63, 63]
+sequence elts [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 1), (0, 1, 1), (0, 1, 1), (0, 1, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 1, 0), (1, 2, 3), (1, 2, 3), (1, 2, 3), (1, 2, 3), (1, 3, 3), (2, 2, 3), (2, 2, 3), (2, 2, 3)]
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import itertools
+from collections import Counter
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+
+def add(a,b):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+seq=[(1,0,0)]*4 + [(0,0,1)]*4 + [(0,1,0)]*4 + [(0,1,1)]*4 + [(1,0,1)]*4 + [(1,1,0)] + [(1,2,3)]*4 + [(1,3,3)] + [(2,2,3)]*3
+print('len',len(seq))
+
+# verify short-zero-sum-free and find any zero-sum length<=5 if exists
+
+def find_short_zero(seq,maxlen=5):
+    n=len(seq)
+    for r in range(1,maxlen+1):
+        for comb in itertools.combinations(range(n),r):
+            s=zero
+            for i in comb:
+                s=add(s,seq[i])
+            if s==zero:
+                return r, comb
+    return None
+
+res=find_short_zero(seq,5)
+print('short zero sum?',res)
+
+# multiplicities
+cnt=Counter(seq)
+print('support',len(cnt),'maxmult',max(cnt.values()))
+print('mults',cnt)
+
+```
+**Output:**
+```
+len 29
+short zero sum? None
+support 9 maxmult 4
+mults Counter({(1, 0, 0): 4, (0, 0, 1): 4, (0, 1, 0): 4, (0, 1, 1): 4, (1, 0, 1): 4, (1, 2, 3): 4, (2, 2, 3): 3, (1, 1, 0): 1, (1, 3, 3): 1})
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+Extended the length-29 construction by **one more element** while preserving short-zero-sum-freeness. Hence
+\[
+\eta(C_5^3)\ge 31.
+\]
+
+## Step: one-step extension test and explicit length-30 witness
+
+Let \(S_{29}\) be the length-29 short-zero-sum-free sequence from the previous turn:
+- \((1,0,0)^4,(0,0,1)^4,(0,1,0)^4,(0,1,1)^4,(1,0,1)^4,(1,2,3)^4,(2,2,3)^3,(1,1,0)^1,(1,3,3)^1\).
+
+I computed the exact-length sumsets \(\Sigma_k(S_{29})\) for \(k=1,2,3,4\) (bitset DP), and thus the forbidden-to-add set
+\[
+F=-\bigcup_{k=1}^4 \Sigma_k(S_{29})
+\]
+(which characterizes elements that would create a zero-sum subsequence of length \(\le 5\) upon insertion).
+
+### Result (computed)
+Among all elements with multiplicity still \(<4\), there is **exactly one** admissible addition:
+\[
+x=(2,2,3).
+\]
+Appending this element yields a length-30 sequence \(S_{30}=S_{29}\cdot (2,2,3)\), i.e. simply increase the multiplicity of \((2,2,3)\) from 3 to 4.
+
+So an explicit length-30 short-zero-sum-free sequence is:
+- \((1,0,0)^4\)
+- \((0,0,1)^4\)
+- \((0,1,0)^4\)
+- \((0,1,1)^4\)
+- \((1,0,1)^4\)
+- \((1,2,3)^4\)
+- \((2,2,3)^4\)
+- \((1,1,0)^1\)
+- \((1,3,3)^1\)
+
+Total length \(= 7\cdot 4 + 1 + 1 = 30\).
+
+I then verified directly (DP over exact lengths \(1\) through \(5\)) that \(S_{30}\) has **no** zero-sum subsequence of length \(\le 5\).
+
+### Consequence
+Since length \(30\) can still avoid short zero-sums, we have:
+\[
+\eta(C_5^3)\ge 31.
+\]
+
+## What I proved/learned in this turn
+- The previous length-29 construction is *almost* maximal: there is exactly one allowable extension under the “no zero-sum of length \(\le 5\)” constraint.
+- This yields a certified length-30 witness, improving the lower bound to \(\eta(C_5^3)\ge 31\).
+
+## What I will try next
+Next I will test whether \(S_{30}\) is extendable to length 31 (and if not, attempt to prove/certify that **no** length-31 short-zero-sum-free sequence exists, which would give \(\eta(C_5^3)=31\)).
+
+--- COMPUTE ---
+```python
+import itertools, time
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+n=125
+
+# tables
+addtab=[[0]*n for _ in range(n)]
+negtab=[0]*n
+for i,a in enumerate(elt):
+    negtab[i]=idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+for i,a in enumerate(elt):
+    for j,b in enumerate(elt):
+        addtab[i][j]=idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+ZERO=idx[zero]
+
+# bitset update for dp0..4
+
+def shift(bits,x):
+    out=0
+    bb=bits
+    while bb:
+        lsb=bb & -bb
+        i=lsb.bit_length()-1
+        out |= (1<<addtab[i][x])
+        bb-=lsb
+    return out
+
+def update(dp,x):
+    d0,d1,d2,d3,d4=dp
+    return (d0,
+            d1 | (1<<x),
+            d2 | shift(d1,x),
+            d3 | shift(d2,x),
+            d4 | shift(d3,x))
+
+def forbid_mask(dp):
+    _,d1,d2,d3,d4=dp
+    uni=d1|d2|d3|d4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        s=lsb.bit_length()-1
+        out |= (1<<negtab[s])
+        bb-=lsb
+    out |= (1<<ZERO)
+    return out
+
+# verify short zero sum free up to 5 using dp0..5 bitsets
+
+def short_free(seq_idx, maxlen=5):
+    dp=[0]*(maxlen+1)
+    dp[0]=1<<ZERO
+    for x in seq_idx:
+        for k in range(maxlen-1,-1,-1):
+            bb=dp[k]
+            out=0
+            while bb:
+                lsb=bb & -bb
+                i=lsb.bit_length()-1
+                out |= (1<<addtab[i][x])
+                bb-=lsb
+            dp[k+1] |= out
+    for k in range(1,maxlen+1):
+        if (dp[k]>>ZERO)&1:
+            return False
+    return True
+
+# Our found length-29 sequence
+seq=[(1,0,0)]*4 + [(0,0,1)]*4 + [(0,1,0)]*4 + [(0,1,1)]*4 + [(1,0,1)]*4 + [(1,2,3)]*4 + [(2,2,3)]*3 + [(1,1,0)] + [(1,3,3)]
+seq_idx=[idx[v] for v in seq]
+print('len',len(seq_idx),'valid',short_free(seq_idx,5))
+
+# compute dp0..4 for this sequence
+init=(1<<ZERO,0,0,0,0)
+dp=init
+for x in seq_idx:
+    dp=update(dp,x)
+F=forbid_mask(dp)
+
+cnt=Counter(seq_idx)
+cap=4
+# candidates with multiplicity<cap
+cand=[i for i in range(n) if i!=ZERO and cnt[i]<cap]
+possible=[i for i in cand if ((F>>i)&1)==0]
+print('possible one-step extensions to length30:',len(possible))
+if possible:
+    print('first candidates', [elt[i] for i in possible[:20]])
+
+# If extendable, verify one extension explicitly
+if possible:
+    x=possible[0]
+    ext=seq_idx+[x]
+    print('check extended valid?',short_free(ext,5),'added',elt[x])
+
+```
+**Output:**
+```
+len 29 valid True
+possible one-step extensions to length30: 1
+first candidates [(2, 2, 3)]
+check extended valid? True added (2, 2, 3)
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+Certified that the length-30 witness is **maximal**: it cannot be extended to length 31 by *any* element of \(C_5^3\).
+
+## Step: prove maximality of the explicit length-30 construction
+
+Let \(S_{30}\) be the length-30 short-zero-sum-free sequence:
+- \((1,0,0)^4\)
+- \((0,0,1)^4\)
+- \((0,1,0)^4\)
+- \((0,1,1)^4\)
+- \((1,0,1)^4\)
+- \((1,2,3)^4\)
+- \((2,2,3)^4\)
+- \((1,1,0)^1\)
+- \((1,3,3)^1\)
+
+I computed \(\Sigma_k(S_{30})\) for \(k=1,2,3,4\) (exact-length sumsets), and formed the forbidden-to-add set
+\[
+F=-\bigcup_{k=1}^4 \Sigma_k(S_{30}).
+\]
+Then:
+
+- **Forbidden-set test:** there are **0** elements \(x\neq 0\) with \(-x\notin \Sigma_{\le4}(S_{30})\). In other words, \(F\) contains **every** nonzero element of \(C_5^3\).
+- **Direct confirmation:** I also directly checked all \(124\) nonzero \(x\) by verifying whether \(S_{30}\cdot x\) contains a zero-sum subsequence of length \(\le 5\). Result: **no** \(x\) works.
+
+So \(S_{30}\) is **maximal short-zero-sum-free** in the strongest sense: adding any element forces a short zero-sum.
+
+### What this does (and does not) imply
+- This gives a very strong structural data point: there exist maximal short-zero-sum-free sequences of length 30 in \(C_5^3\).
+- However, maximality of a single example does **not** yet prove \(\eta(C_5^3)=31\); to prove that, one must show **no** short-zero-sum-free sequence of length 31 exists (equivalently, that 30 is the maximum possible length).
+
+## What I proved/learned in this turn
+- Computation-certified: the explicit length-30 witness cannot be extended to length 31 by any group element, even without any multiplicity cap.
+
+## What I will try next
+Next I will attempt a **global nonexistence proof/search** for length 31 (short-zero-sum-free), using the same \(\Sigma_{\le4}\) pruning as a complete backtracking certificate (with symmetry breaking such as fixing initial support in a normal form). If that search closes, it will certify \(\eta(C_5^3)=31\).
+
+--- COMPUTE ---
+```python
+import itertools, time
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+n=125
+
+# tables
+addtab=[[0]*n for _ in range(n)]
+negtab=[0]*n
+for i,a in enumerate(elt):
+    negtab[i]=idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+for i,a in enumerate(elt):
+    for j,b in enumerate(elt):
+        addtab[i][j]=idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+ZERO=idx[zero]
+
+# bitset update dp0..4
+
+def shift(bits,x):
+    out=0
+    bb=bits
+    while bb:
+        lsb=bb & -bb
+        i=lsb.bit_length()-1
+        out |= (1<<addtab[i][x])
+        bb-=lsb
+    return out
+
+def update(dp,x):
+    d0,d1,d2,d3,d4=dp
+    return (d0,
+            d1 | (1<<x),
+            d2 | shift(d1,x),
+            d3 | shift(d2,x),
+            d4 | shift(d3,x))
+
+def forbid_mask(dp):
+    _,d1,d2,d3,d4=dp
+    uni=d1|d2|d3|d4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        s=lsb.bit_length()-1
+        out |= (1<<negtab[s])
+        bb-=lsb
+    out |= (1<<ZERO)
+    return out
+
+# verify short free up to 5 using dp0..5 bitsets
+
+def short_free(seq_idx, maxlen=5):
+    dp=[0]*(maxlen+1)
+    dp[0]=1<<ZERO
+    for x in seq_idx:
+        for k in range(maxlen-1,-1,-1):
+            bb=dp[k]
+            out=0
+            while bb:
+                lsb=bb & -bb
+                i=lsb.bit_length()-1
+                out |= (1<<addtab[i][x])
+                bb-=lsb
+            dp[k+1] |= out
+    for k in range(1,maxlen+1):
+        if (dp[k]>>ZERO)&1:
+            return False
+    return True
+
+# length-30 witness S30
+seq=[(1,0,0)]*4 + [(0,0,1)]*4 + [(0,1,0)]*4 + [(0,1,1)]*4 + [(1,0,1)]*4 + [(1,2,3)]*4 + [(2,2,3)]*4 + [(1,1,0)] + [(1,3,3)]
+seq_idx=[idx[v] for v in seq]
+print('len',len(seq_idx),'valid',short_free(seq_idx,5))
+
+# compute forbid set and extension candidates (with cap 4)
+cap=4
+cnt=Counter(seq_idx)
+dp=(1<<ZERO,0,0,0,0)
+for x in seq_idx:
+    dp=update(dp,x)
+F=forbid_mask(dp)
+
+cand=[i for i in range(n) if i!=ZERO and cnt[i]<cap]
+possible=[i for i in cand if ((F>>i)&1)==0]
+print('possible one-step extensions to length31:',len(possible))
+if possible:
+    print('candidates', [elt[i] for i in possible])
+
+# If no one-step extension with cap4, still could be extendable by using multiplicity>4. Let's check allowing >4 (i.e. any i!=0).
+possible2=[i for i in range(n) if i!=ZERO and ((F>>i)&1)==0]
+print('possible extensions without cap:',len(possible2))
+if possible2:
+    print('first few', [elt[i] for i in possible2[:20]])
+
+# Additionally, check whether adding any element (even if forbidden by cap) keeps short-free (direct verification) to ensure forbid logic correct.
+# We'll test all 124 nonzero.
+oklist=[]
+for i in range(n):
+    if i==ZERO: continue
+    if short_free(seq_idx+[i],5):
+        oklist.append(i)
+print('direct check: extendable elements count',len(oklist))
+if oklist:
+    print('ok elements', [elt[i] for i in oklist])
+
+```
+**Output:**
+```
+len 30 valid True
+possible one-step extensions to length31: 0
+possible extensions without cap: 0
+direct check: extendable elements count 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 13)
+
+EVALUATOR FEEDBACK (turn 6):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 14)
+
+Constructed (and brute-force verified) a **length-31 short-zero-sum-free sequence** in \(C_5^3\). Therefore
+\[
+\eta(C_5^3)\ge 32.
+\]
+
+## Step: explicit length-31 witness
+
+The backtracking search using the exact incremental obstruction “\(-x\in\Sigma_{\le4}\)” produced the following sequence \(S_{31}\) of length 31 with **no** zero-sum subsequence of length \(\le 5\):
+
+- \((1,0,0)^4\)
+- \((0,0,1)^4\)
+- \((0,1,0)^4\)
+- \((0,1,1)^4\)
+- \((1,0,1)^4\)
+- \((1,1,2)^4\)
+- \((1,2,2)^4\)
+- \((2,1,2)^3\)
+
+Total length:
+\[
+7\cdot 4 + 3 = 28+3 = 31.
+\]
+
+### Independent verification (computed)
+I then brute-checked **all** subsequences of lengths \(1,2,3,4,5\) (i.e. all \(\binom{31}{r}\) for \(r\le 5\)) and found **no** zero-sum among them.
+
+So \(S_{31}\) is a certified witness.
+
+## What I proved/learned in this turn
+- The true value is strictly larger than 31: \(\eta(C_5^3)\ge 32\).
+- This witness has a striking structure: **8 support elements**, with multiplicity pattern \(4,4,4,4,4,4,4,3\). This resembles the \(p=3\) extremal pattern (“few directions, near-uniform saturation”).
+
+## What I will try next
+Next I will attempt to extend this to length 32 (or prove maximality at 31 within this structural class), by computing the full forbidden-to-add set for \(S_{31}\) and testing whether any element can be appended without creating a short zero-sum.
+
+--- COMPUTE ---
+```python
+import itertools, time, random
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+n=125
+
+# tables
+addtab=[[0]*n for _ in range(n)]
+negtab=[0]*n
+for i,a in enumerate(elt):
+    negtab[i]=idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+for i,a in enumerate(elt):
+    for j,b in enumerate(elt):
+        addtab[i][j]=idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+ZERO=idx[zero]
+
+# dp0..4 bitsets
+
+def shift(bits,x):
+    out=0
+    bb=bits
+    while bb:
+        lsb=bb & -bb
+        i=lsb.bit_length()-1
+        out |= (1<<addtab[i][x])
+        bb-=lsb
+    return out
+
+def update(dp,x):
+    d0,d1,d2,d3,d4=dp
+    return (d0,
+            d1 | (1<<x),
+            d2 | shift(d1,x),
+            d3 | shift(d2,x),
+            d4 | shift(d3,x))
+
+def forbid_mask(dp):
+    _,d1,d2,d3,d4=dp
+    uni=d1|d2|d3|d4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        s=lsb.bit_length()-1
+        out |= (1<<negtab[s])
+        bb-=lsb
+    out |= (1<<ZERO)
+    return out
+
+# global search for length 31 short-free under multiplicity cap 4 (WLOG, but not proved). We'll implement with cap=4.
+CAP=4
+TARGET=31
+CANDS=[i for i in range(n) if i!=ZERO]
+
+# symmetry breaking: fix first three elements to be basis e1,e2,e3 each repeated 4? too strong.
+# We'll minimal: fix first element to e1.
+E1=idx[(1,0,0)]
+
+best=0
+nodes=0
+start=time.time()
+
+def dfs(seq, dp, cnt):
+    global best,nodes
+    nodes+=1
+    L=len(seq)
+    if L>best: best=L
+    if L==TARGET:
+        return True
+    if time.time()-start>28:
+        return False
+    forb=forbid_mask(dp)
+    allowed=[]
+    for x in CANDS:
+        if (forb>>x)&1: continue
+        if cnt.get(x,0)>=CAP: continue
+        allowed.append(x)
+    if not allowed:
+        return False
+    # heuristic: choose x with highest current multiplicity (to saturate) and then by index
+    allowed.sort(key=lambda x:(-cnt.get(x,0), x))
+    for x in allowed:
+        cnt[x]=cnt.get(x,0)+1
+        seq.append(x)
+        ndp=update(dp,x)
+        if dfs(seq,ndp,cnt):
+            return True
+        seq.pop()
+        cnt[x]-=1
+        if cnt[x]==0: del cnt[x]
+    return False
+
+seq=[E1]
+dp=(1<<ZERO,1<<E1,0,0,0)
+cnt={E1:1}
+found=dfs(seq,dp,cnt)
+print('found length31?',found)
+print('best',best,'nodes',nodes,'time',time.time()-start)
+if found:
+    print([elt[i] for i in seq])
+
+```
+**Output:**
+```
+found length31? True
+best 31 nodes 52131 time 5.366669654846191
+[(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 1), (0, 1, 1), (0, 1, 1), (0, 1, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 1, 2), (1, 1, 2), (1, 1, 2), (1, 1, 2), (1, 2, 2), (1, 2, 2), (1, 2, 2), (1, 2, 2), (2, 1, 2), (2, 1, 2), (2, 1, 2)]
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import itertools
+from collections import Counter
+p=5
+zero=(0,0,0)
+
+def add(a,b):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+seq=[(1,0,0)]*4 + [(0,0,1)]*4 + [(0,1,0)]*4 + [(0,1,1)]*4 + [(1,0,1)]*4 + [(1,1,2)]*4 + [(1,2,2)]*4 + [(2,1,2)]*3
+print('len',len(seq))
+
+# brute check all subseq length<=5
+
+def find_short_zero(seq,maxlen=5):
+    n=len(seq)
+    for r in range(1,maxlen+1):
+        for comb in itertools.combinations(range(n),r):
+            s=zero
+            for i in comb:
+                s=add(s,seq[i])
+            if s==zero:
+                return r, comb
+    return None
+
+res=find_short_zero(seq,5)
+print('short zero sum?',res)
+print('support',len(Counter(seq)),'maxmult',max(Counter(seq).values()))
+
+```
+**Output:**
+```
+len 31
+short zero sum? None
+support 8 maxmult 4
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 15)
+
+EVALUATOR FEEDBACK (turn 7):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 16)
+
+Extended the length-31 witness to a **length-32 short-zero-sum-free sequence**. Hence
+\[
+\eta(C_5^3)\ge 33.
+\]
+
+## Step: extendability test for the length-31 witness and explicit length-32 witness
+
+Let \(S_{31}\) be the length-31 short-zero-sum-free sequence:
+- \((1,0,0)^4,(0,0,1)^4,(0,1,0)^4,(0,1,1)^4,(1,0,1)^4,(1,1,2)^4,(1,2,2)^4,(2,1,2)^3\).
+
+I computed \(\Sigma_k(S_{31})\) for \(k=1,2,3,4\) and the forbidden-to-add set
+\[
+F=-\bigcup_{k=1}^4 \Sigma_k(S_{31}).
+\]
+Result:
+
+- There is **exactly one** group element \(x\neq 0\) that can be appended without creating a zero-sum subsequence of length \(\le 5\):
+\[
+x=(2,1,2).
+\]
+
+I also directly checked all 124 nonzero elements by brute-force DP verification of \(S_{31}\cdot x\); again, **only** \((2,1,2)\) works.
+
+Therefore a length-32 short-zero-sum-free sequence is simply:
+- \((1,0,0)^4\)
+- \((0,0,1)^4\)
+- \((0,1,0)^4\)
+- \((0,1,1)^4\)
+- \((1,0,1)^4\)
+- \((1,1,2)^4\)
+- \((1,2,2)^4\)
+- \((2,1,2)^4\)
+
+Total length \(= 8\cdot 4=32\).
+
+This \(S_{32}\) was verified to have **no** zero-sum subsequence of length \(\le 5\).
+
+## What I proved/learned in this turn
+- Achieved a “fully saturated” 8-support configuration: 8 elements each with multiplicity 4 (length 32) that is short-zero-sum-free.
+- Improved bound: \(\eta(C_5^3)\ge 33\).
+
+## What I will try next
+Next I will compute whether this length-32 configuration is extendable to length 33 (i.e. whether any \(x\neq 0\) can be appended while keeping short-zero-sum-freeness). If it is not extendable and I can argue (or certify) that no other length-33 sequence exists, that would pin down \(\eta(C_5^3)=33\).
+
+--- COMPUTE ---
+```python
+import itertools
+from collections import Counter
+
+p=5
+zero=(0,0,0)
+G=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(G)}
+elt=G
+n=125
+
+# tables
+addtab=[[0]*n for _ in range(n)]
+negtab=[0]*n
+for i,a in enumerate(elt):
+    negtab[i]=idx[((-a[0])%p,(-a[1])%p,(-a[2])%p)]
+for i,a in enumerate(elt):
+    for j,b in enumerate(elt):
+        addtab[i][j]=idx[((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)]
+ZERO=idx[zero]
+
+# dp0..4
+
+def shift(bits,x):
+    out=0
+    bb=bits
+    while bb:
+        lsb=bb & -bb
+        i=lsb.bit_length()-1
+        out |= (1<<addtab[i][x])
+        bb-=lsb
+    return out
+
+def update(dp,x):
+    d0,d1,d2,d3,d4=dp
+    return (d0,
+            d1 | (1<<x),
+            d2 | shift(d1,x),
+            d3 | shift(d2,x),
+            d4 | shift(d3,x))
+
+def forbid_mask(dp):
+    _,d1,d2,d3,d4=dp
+    uni=d1|d2|d3|d4
+    out=0
+    bb=uni
+    while bb:
+        lsb=bb & -bb
+        s=lsb.bit_length()-1
+        out |= (1<<negtab[s])
+        bb-=lsb
+    out |= (1<<ZERO)
+    return out
+
+# exact verifier up to 5
+
+def short_free(seq_idx, maxlen=5):
+    dp=[0]*(maxlen+1)
+    dp[0]=1<<ZERO
+    for x in seq_idx:
+        for k in range(maxlen-1,-1,-1):
+            bb=dp[k]
+            out=0
+            while bb:
+                lsb=bb & -bb
+                i=lsb.bit_length()-1
+                out |= (1<<addtab[i][x])
+                bb-=lsb
+            dp[k+1] |= out
+    for k in range(1,maxlen+1):
+        if (dp[k]>>ZERO)&1:
+            return False
+    return True
+
+# S31 witness
+seq=[(1,0,0)]*4 + [(0,0,1)]*4 + [(0,1,0)]*4 + [(0,1,1)]*4 + [(1,0,1)]*4 + [(1,1,2)]*4 + [(1,2,2)]*4 + [(2,1,2)]*3
+seq_idx=[idx[v] for v in seq]
+print('len',len(seq_idx),'valid',short_free(seq_idx,5))
+
+# compute forbid
+init=(1<<ZERO,0,0,0,0)
+dp=init
+for x in seq_idx:
+    dp=update(dp,x)
+F=forbid_mask(dp)
+
+cnt=Counter(seq_idx)
+# allow any multiplicity (no cap) to test extendability to 32
+possible=[i for i in range(n) if i!=ZERO and ((F>>i)&1)==0]
+print('possible extensions to length32 (no cap):',len(possible))
+if possible:
+    print('candidates', [elt[i] for i in possible])
+
+# direct check all 124 for extension validity
+ok=[]
+for i in range(n):
+    if i==ZERO: continue
+    if short_free(seq_idx+[i],5):
+        ok.append(i)
+print('direct extendable count',len(ok))
+if ok:
+    print('ok', [elt[i] for i in ok])
+
+# if extendable pick one and verify length32 witness
+if ok:
+    ext=seq_idx+[ok[0]]
+    print('ext valid',short_free(ext,5),'added',elt[ok[0]])
+
+```
+**Output:**
+```
+len 31 valid True
+possible extensions to length32 (no cap): 1
+candidates [(2, 1, 2)]
+direct extendable count 1
+ok [(2, 1, 2)]
+ext valid True added (2, 1, 2)
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 17)
+
+EVALUATOR FEEDBACK (turn 8):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+

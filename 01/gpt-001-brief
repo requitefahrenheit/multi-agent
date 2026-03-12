@@ -1,0 +1,6 @@
+# Research Briefing
+
+**Goal:** Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+---
+

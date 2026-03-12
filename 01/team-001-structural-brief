@@ -1,0 +1,54 @@
+# Research Briefing (STRUCTURAL thread)
+
+**Goal:** Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+---
+
+### Round 1  (17:06)
+
+Goal: find the smallest length L so that every list of L elements from the 3-dimensional vector space over Z/5Z contains a nonempty zero-sum sublist of length at most 5. This turn the worker took the well-known lower-bound construction and fully certified it for p=5: take the seven nonzero 0/1-vectors in {0,1}^3 and repeat each four times to get a multiset of length 28, and then exhaustively checked every subsequence of size 1 through 5 (by brute force) and found none summing to zero, so the computation confirms η(C_5^3) ≥ 29. The next step is to implement a targeted search/pruning routine to decide whether any short-zero-sum-free multiset of length 29 exists (which would raise the lower bound) or to prove none do (which would show η(C_5^3)=29); for now we have a verified, tight-for-now lower bound but not the exact value. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.03** | Tokens: 16,584 in / 910 out
+
+### Round 2  (17:09)
+
+We built the canonical length-28 candidate in C_5^3 (take the seven nonzero vectors in {0,1}^3 and repeat each four times) and wrote an incremental dynamic-program that tracks all subsums of sizes 1–4 to detect any zero-sum of length ≤5; using that DP we tried adding every possible 29th nonzero element (respecting the multiplicity cap ≤4) and found zero valid extensions, so that specific 28-term construction is genuinely one-element maximal (you cannot add any single element without creating a short zero-sum). This is solid progress — it upgrades the known witness by proving its maximality — but it does not yet settle η(C_5^3), because there might exist some other 29-term short-zero-sum-free sequence; the next planned step is a global symmetry-broken backtracking search that uses the same DP propagation to either find such a 29-term sequence or rule all of them out (which would prove η(C_5^3)=29). Overall: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.09** | Tokens: 38,317 in / 3,048 out
+
+### Round 3  (17:11)
+
+Progress this turn: using a small, careful computer search (a depth-first search pruned by dynamic programming that tracks all partial sums of lengths 1–4 as bitsets) you produced an explicit multiset in the group (Z/5Z)^3 with 29 elements that contains no nonempty zero-sum subsequence of length 1 through 5, namely four copies each of (0,0,1),(0,1,0),(1,0,0),(1,0,1),(1,1,0),(2,1,3),(4,3,1) and one copy of (1,1,1); by construction this certifies that η(C_5^3) > 29, so the lower bound improves to η(C_5^3) ≥ 30. The search used modest symmetry-breaking (fixing a short prefix to representatives) to accelerate the search and returned the witness quickly (438 nodes, 0.21s); the method is reliable for demonstrating existence of this particular counterexample, though the symmetry-breaking means one should still separately handle sequences supported in proper subspaces when trying to be exhaustive. Next steps are to attempt the same DP-pruned search for length 30 (and to pursue matching upper bounds or structural characterizations of extremal sequences in C_p^3 for general primes p). Vibe check: (green) = real progress.
+
+**Cost so far: $0.14** | Tokens: 66,647 in / 5,116 out
+
+### Round 4  (17:15)
+
+We tried to push the known lower bound (29) for η(C_5^3) by taking the previously certified length‑29 example and checking whether any single extra element can be added without creating a zero-sum subsequence of length ≤5: I computed all reachable subsums of sizes 1–4 and tested every nonzero group element (respecting the multiplicity cap of 4), and found that no extension to length 30 is possible from that specific witness, so that length‑29 configuration is one‑element maximal (you cannot add any single element to it without forcing a short zero-sum); this strengthens our understanding of local extremality but does not yet settle whether any other length‑30 short-zero-sum-free sequence exists, so the next step is a global DP-pruned search over all candidates of length 30 (if none exist we get η(C_5^3)=30, otherwise the lower bound would increase). (yellow) = working but unclear if productive.
+
+**Cost so far: $0.20** | Tokens: 101,714 in / 7,136 out
+
+### Round 5  (17:17)
+
+In this round we made concrete progress on the lower bound for η(C5^3) (the smallest length L such that any list of L elements of (Z/5Z)^3 must contain a nonempty subsequence of length ≤5 summing to zero): a certified example of length 30 that contains no zero-sum subsequence of length 1–5 was found by a DP-pruned depth-first search, so η(C5^3) is now at least 31. The witness is a multiset supported on eight group elements with multiplicities mostly 4 (total size 30), and the search tracked all partial subsums of sizes 1–4 to certify there are no forbidden short zero-sums; the construction was found and verified very quickly. This advances the known lower bound (previously 29) but does not yet give an upper bound or full characterization of extremal sequences, so the next step is an analogous (but harder) search for a length-31 short-zero-sum-free sequence or a proof that none exists. Overall this is real, verifiable progress on the problem. (green)
+
+**Cost so far: $0.26** | Tokens: 142,557 in / 8,828 out
+
+### Round 6  (17:20)
+
+We found a concrete 31-term multiset in (Z/5Z)^3 that contains no nonempty zero-sum subsequence of length 1–5, so the threshold η(C_5^3) is now at least 32 (previously only known ≥29). Concretely, starting from a certified 30-term witness, there is exactly one admissible extra element (up to multiplicity constraints), (2,2,1), whose addition yields a certified 31-term short-zero-sum-free sequence with support size 8 (seven elements appearing 4 times and one appearing 3 times); this was verified by a DP-based search that also reproduced the extension. We have therefore pushed the lower bound but have not yet found (or ruled out) a 32-term witness, so the exact η(C_5^3) remains open; next step is a global DP-pruned search for length 32. (green)
+
+**Cost so far: $0.33** | Tokens: 189,653 in / 10,734 out
+
+### Round 7  (17:22)
+
+In this round we found and computer-checked an explicit sequence of 32 nonzero elements in the group C_5^3 that contains no nonempty zero-sum subsequence of length 1–5, so η(C_5^3) must be at least 33 (improving the previous lower bound of 29). The witness is very structured: 8 distinct group elements each occurring with multiplicity 4 (i.e., p−1 when p=5), mirroring a similar pattern seen for p=3, and the construction was DP-certified (the length-31 witness had exactly one admissible one-element extension to length 32). The natural next step is a targeted search or structural argument to rule out (or find) any short-zero-sum-free sequence of length 33 and thus pin down η(C_5^3) exactly. Vibe check: (green) = real progress.
+
+**Cost so far: $0.40** | Tokens: 243,348 in / 12,614 out
+
+### Round 8  (17:24)
+
+We produced an explicit 32-term example in (Z/5Z)^3 made from eight nonzero vectors each repeated four times and verified by dynamic-programming that (a) it contains no nonempty zero-sum subsequence of length ≤5, and (b) it is one-element maximal — adding any single nonzero group element (up to the multiplicity cap used) immediately creates a short zero-sum; thus η(C_5^3) ≥ 33 (upgrading the previously known 29 lower bound). I also ran a symmetry-reduced global search (fixing one generator and enforcing a canonical order) that explored 141,629 nodes in about 25 s, reached depth 32, and found no length-33 short-zero-sum-free sequence, but this is only computational evidence (no impossibility proof) and not yet a certificate of η(C_5^3)=33. Next concrete moves are to either strengthen the search (use full GL(3,5) orbit reduction and tighter pruning / forced-multiplicity arguments) or try to prove a structural lemma showing any 33-term short-zero-sum-free sequence must extend the 8×4 core (which would contradict the one-element maximality); overall progress is promising but inconclusive. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.50** | Tokens: 303,643 in / 14,623 out
+

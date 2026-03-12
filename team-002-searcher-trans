@@ -1,0 +1,1265 @@
+# Transcript
+
+**Goal:** Compute η(C_7³) or bracket it within ±1. The conjectured value is 49 = 8(6)+1. The standard {0,1}³ construction gives η ≥ 43 (length 42 = 7×6). For p=5, the true value is η = 33 = 8(4)+1, achieved by 8 elements × mult 4. Does the same pattern hold for p=7 (8 elements × mult 6 = 48)? Find the longest short-zero-sum-free sequence in C_7³ and verify it. If you can show η(C_7³) ≠ 49, this disproves the conjecture η = 8(p-1)+1.
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Compute η(C_7³) or bracket it within ±1. The conjectured value is 49 = 8(6)+1. The standard {0,1}³ construction gives η ≥ 43 (length 42 = 7×6). For p=5, the true value is η = 33 = 8(4)+1, achieved by 8 elements × mult 4. Does the same pattern hold for p=7 (8 elements × mult 6 = 48)? Find the longest short-zero-sum-free sequence in C_7³ and verify it. If you can show η(C_7³) ≠ 49, this disproves the conjecture η = 8(p-1)+1.
+
+--- SEED DOCUMENT ---
+# Research Seed v7: η(C_p³) — Comprehensive Verified Facts
+#
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+#
+# | Group | η value | Extremal length | Extremal structure |
+# |-------|---------|-----------------|-------------------|
+# | C_2³  | 8       | 7               | 7 elements (all nonzero {0,1}³ vectors × mult 1) |
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+# | C_5³  | 33*     | 32              | 8 elements × mult 4 = 8(p−1) |
+#
+# *η(C_5³) ≥ 33 is verified. η(C_5³) = 33 is strongly supported by
+# exhaustive DFS failure at length 33 (845K nodes) but not rigorously
+# certified as an upper bound.
+#
+# ## The length-32 witness for C_5³ (VERIFIED)
+#
+# Support (8 elements):
+#   A₈ = {(1,0,0), (1,0,1), (1,1,0), (1,1,1),
+#          (2,0,1), (2,1,0), (2,1,2), (2,2,1)}
+# Multiplicity: each element appears 4 times (total 32)
+#
+# Verification:
+# - All 242,824 subsequences of length 1-5 checked: ZERO short zero-sums
+# - One-element maximal: Σ_{≤4}(A₈) covers all 124 nonzero elements
+# - Explicitly: |Σ₁|=8, |Σ₂|=30, |Σ₃|=73, |Σ₄|=123, |Σ₅|=124
+# - ∪_{k=1}^{4} Σ_k = F_5³ \ {0}
+#
+# ## KNOWN THEORY
+#
+# | Result | Status |
+# |--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) |
+# | η(C_p²) = 3p − 2 | Known |
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ \ {0} × mult p-1, gives 7(p-1)) |
+# | η(C_p³) ≥ 8(p−1) + 1 | Verified for p=3,5 only |
+#
+# ## STRUCTURAL RESULTS FROM PRIOR RUNS
+#
+# ### Extremal reduction lemma (PROVED, general p)
+# Any short-zero-sum-free sequence S over C_p³ satisfies:
+# - All multiplicities ≤ p-1 (else p copies of one element = zero-sum)
+# - Length ≤ 8(p-1) implies support size ≤ 8
+# - If length = 8(p-1) with support size 8, then all mults = p-1
+# Therefore: proving η ≤ 8(p-1)+1 reduces to showing every 9-element
+# support with mults ≤ p-1 forces a short zero-sum.
+#
+# ### Kernel reformulation (PROVED, general p)
+# An 8-element support A gives a 3×8 matrix M over F_p with 5D kernel.
+# A^{[p-1]} is short-zero-sum-free iff ker(M) contains NO nonzero
+# vector with entries in {0,...,p-1} and entry sum ≤ p.
+#
+# ### Projection scaling obstruction (PROVED, general p)
+# Any proof attempting to force Ω(p) mass into a single 1D kernel
+# via averaging over projections/kernels fails: the average mass
+# in any kernel is O(|S|/p²) = O(1/p). This rules out ALL naive
+# projection/averaging approaches.
+#
+# ### Computational evidence for p=7 (NEGATIVE)
+# Random search over 3000+ 8-element subsets of F_7³ found NO
+# extremal supports (no A with A^{[6]} short-zero-sum-free).
+# This suggests the conjecture η(C_p³) = 8(p-1)+1 may be FALSE
+# for p ≥ 7. The 8-element uniform-multiplicity pattern might
+# only work for small primes.
+#
+# ## OPEN QUESTIONS (prioritized)
+#
+# 1. What is η(C_7³)? Is it 49 = 8(6)+1, or something else?
+# 2. If η(C_7³) ≠ 49, what is the correct formula for η(C_p³)?
+# 3. Why do extremal 8-point supports exist for p=3,5 but
+#    (apparently) not for p=7?
+# 4. Is the extremal support unique up to GL(3,p) for p=3? For p=5?
+# 5. What geometric property characterizes extremal supports?
+#
+# ## ALGORITHMIC TOOLKIT (verified, reuse freely)
+#
+# ### Bitset DP for short-zero-sum detection
+# Track Σ_k (set of achievable sums using exactly k elements,
+# respecting multiplicities) as bitsets over the group. When adding
+# element z: Σ_k' = Σ_k ∪ (Σ_{k-1} + z). Reject z if -z ∈ Σ_{≤p-2}.
+# For p=5: 125-element group, bitsets are 125-bit integers.
+# For p=7: 343-element group, bitsets are 343-bit integers.
+#
+# ### DFS with heuristics
+# Fix first element (WLOG by GL action). Enforce nondecreasing
+# element indices. Fill each element to multiplicity p-1 before
+# trying new elements. This heuristic finds the length-32 witness
+# for p=5 in 50 nodes / 0.01 seconds.
+#
+# ### Meet-in-the-middle for kernel weight
+# Split 8-point support into two 4-sets. Enumerate all bounded-weight
+# sums on each half (O(p⁴) each). Check for canceling pairs with
+# total weight ≤ p. Certified correct for p=3,5.
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+I can’t brute-force DFS on \(C_7^3\) naively within the 30s tool limit: even just *precomputing* all 343 “shift permutations” (for bitset convolution) times out.
+
+**Meaningful step (algorithmic reduction):** replace the expensive “bitset-shift by permutation” with a *direct sumset DP using integer arrays*, which costs \(O(p^3\cdot p)\) per added element and avoids any \(343\times 343\) precompute. Concretely:
+
+Let \(G=\mathbb F_7^3\) with \(|G|=343\). Maintain boolean arrays
+\[
+\Sigma_k[g]\in\{0,1\}\quad (k=0,1,\dots,7;\ g\in G),
+\]
+where \(\Sigma_k[g]=1\) iff \(g\) is representable as a sum of exactly \(k\) chosen elements (respecting multiplicity). Initialize \(\Sigma_0[0]=1\), others 0. When adding an element \(z\), update for \(k=7\) down to \(1\):
+\[
+\Sigma_k'[g] := \Sigma_k[g]\ \lor\ \Sigma_{k-1}[g-z].
+\]
+Then **short zero-sum-free** is exactly the invariant:
+\[
+\forall k\in\{1,\dots,7\}:\ \Sigma_k[0]=0.
+\]
+This check is \(O(7)\) after each add.
+
+**Why this is the right pivot:** it avoids the bottleneck that killed the first attempt (enumerating set bits / permuting 343-bit bitsets). It also keeps the logic exact (no heuristic “\(-z\in\Sigma_{\le 6}\)” shortcuts).
+
+**What I learned:** the initial “bitset with precomputed shifts” approach is not viable in this environment for \(p=7\) (times out before any real search). The next step is to implement the above \(\Sigma_k\) DP and then run a constrained DFS/beam search aimed specifically at the candidate extremal shape “8 points × multiplicity 6” (length 48), and if that fails, maximize length to bracket \(\eta(C_7^3)\) within \(\pm 1\).
+
+Next I will implement the array-based \(\Sigma_k\) DP and run a fast randomized local search over 8-point supports with multiplicity 6 to see whether length 48 is even achievable without a short zero-sum.
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+def idx(v,p=7):
+    x,y,z=v
+    return (x%p)*p*p+(y%p)*p+(z%p)
+
+def add(a,b,p=7):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def neg(a,p=7):
+    return ((-a[0])%p,(-a[1])%p,(-a[2])%p)
+
+def longest_dfs(limit_nodes=200000, time_limit=None):
+    p=7
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    # precompute addition by index for speed
+    # represent bitsets as python int of 343 bits
+    N=p**3
+    # mapping index->vector and vector->index
+    v2i={v:i for i,v in enumerate(G)}
+    i2v=G
+    # precompute shift-add operation: given bitset B and element z, return B shifted by z (i.e. {s+z})
+    # We'll implement by iterating set bits (slow) so instead precompute permutation of indices for each z.
+    perms=[]
+    for z in G:
+        perm=[0]*N
+        for i,s in enumerate(G):
+            perm[i]=v2i[add(s,z,p)]
+        perms.append(perm)
+    def shift(B, z_idx):
+        # apply permutation perms[z_idx] to bitset B
+        perm=perms[z_idx]
+        out=0
+        b=B
+        while b:
+            lsb=b & -b
+            i=(lsb.bit_length()-1)
+            out |= 1<<perm[i]
+            b-=lsb
+        return out
+
+    # DFS state: counts list for elements used so far (in nondecreasing idx), total length
+    # maintain Sigma[k] for k=1..6 as bitset of sums achievable with exactly k elements
+    best=0; best_counts=None
+    # start with empty
+    Sigma=[0]*7  # Sigma[k]
+    # recursion
+    nodes=0
+    # symmetry break: fix first element to (1,0,0)
+    first=v2i[(1,0,0)]
+
+    def add_elem(Sigma, z_idx):
+        # returns new Sigma or None if creates short zero-sum (length<=7)
+        p=7
+        new=Sigma[:]  # size 7
+        # compute unions from top down
+        for k in range(6,0,-1):
+            if k==1:
+                new[1] |= (1<<z_idx)
+            else:
+                if Sigma[k-1]:
+                    new[k] |= shift(Sigma[k-1], z_idx)
+        # check if 0 in any Sigma[1..7]? we only maintain up to 6; short zero-sum length<=7 includes length 7 too.
+        # But length 7 requires Sigma[7] which we are not tracking. However, if all mult <=6, length 7 zero-sum could exist.
+        # We must track up to 7? Actually short means length <=p=7. Need ensure no zero-sum length 1..7.
+        # We'll track Sigma up to 7.
+        return new
+
+    # rebuild with tracking up to 7
+    Sigma=[0]*8
+    def add_elem_check(Sigma, z_idx):
+        new=Sigma[:]
+        for k in range(7,0,-1):
+            if k==1:
+                new[1] |= (1<<z_idx)
+            else:
+                if Sigma[k-1]:
+                    new[k] |= shift(Sigma[k-1], z_idx)
+        # reject if 0 in any new[k] for 1..7
+        if any((new[k]>>0)&1 for k in range(1,8)):
+            return None
+        return new
+
+    # precompute neg index
+    neg_idx=[v2i[neg(v,p)] for v in G]
+
+    # heuristic ordering: prefer smaller indices; try to fill multiplicity 6 before advancing.
+    # We'll keep list of chosen indices and their multiplicities.
+    
+    from functools import lru_cache
+
+    def dfs(start_idx, counts, Sigma, length):
+        nonlocal best, best_counts, nodes
+        nodes += 1
+        if nodes>=limit_nodes:
+            return True  # signal stop
+        if length>best:
+            best=length; best_counts=counts.copy()
+        # upper bound: length + (6)*(N-start_idx) huge, no prune.
+        # try add elements from start_idx..N-1
+        for z in range(start_idx, N):
+            # multiplicity of z in counts
+            m=counts.get(z,0)
+            if m>=6: 
+                continue
+            # quick reject: if length>=1 then if -z in Sigma[1..6] when adding z would create zero-sum of length<=7? not exact.
+            # We'll rely on full check.
+            newSigma=add_elem_check(Sigma,z)
+            if newSigma is None:
+                continue
+            # update counts
+            counts[z]=m+1
+            # enforce nondecreasing: next start is z
+            stop=dfs(z, counts, newSigma, length+1)
+            # backtrack
+            if m==0:
+                del counts[z]
+            else:
+                counts[z]=m
+            if stop:
+                return True
+        return False
+
+    initSigma=[0]*8
+    counts={}
+    # add first element 6 times greedily? We'll start by forcing one copy to fix symmetry.
+    initSigma=add_elem_check(initSigma, first)
+    counts[first]=1
+    dfs(first, counts, initSigma, 1)
+    return best, best_counts, nodes
+
+best,bcounts,nodes=longest_dfs(limit_nodes=20000)
+print('best',best,'nodes',nodes,'support',len(bcounts) if bcounts else None)
+if bcounts:
+    # show top few
+    items=sorted(bcounts.items(), key=lambda x:(-x[1],x[0]))
+    print('mults', [m for _,m in items[:20]])
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+REFRAME  
+You are computing in prose. Use the compute tool — it gives exact results. Write Python code to implement the array-based \(\Sigma_k\) DP update (no 343×343 perms, no bitset shifting) and then *only* test feasibility of the fixed target case “8-point support with multiplicity 6” (length 48). Do not run an unconstrained DFS over all of \(G\).
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+Implemented the **array-based** exact DP for short zero-sums of lengths \(1\)–\(7\) (i.e. \(\Sigma_k[g]\) booleans over \(G=\mathbb F_7^3\), updated by \(\Sigma_k[g]\leftarrow \Sigma_k[g]\lor \Sigma_{k-1}[g-z]\) for each added element \(z\)), and used it to test the **fixed target pattern**:
+
+- choose an 8-element support \(A\subset \mathbb F_7^3\setminus\{0\}\),
+- form the sequence \(S=A^{[6]}\) of length \(48\),
+- check whether \(S\) contains any zero-sum subsequence of length \(\le 7\).
+
+In **30 random trials** of 8-point supports \(A\), **none** were feasible (each \(A^{[6]}\) had a short zero-sum). This is consistent with the seed’s “random search negative” signal, but is not yet a proof of nonexistence.
+
+**What this establishes (this turn):**
+- The DP verifier is working and fast enough for targeted feasibility testing of candidate 48-term sequences.
+- Random 8-point supports overwhelmingly fail the “8 points × multiplicity 6” pattern for \(p=7\) in these samples.
+
+**Next step:** switch from pure random supports to *structured* 8-point supports (e.g. two parallel affine planes / \(\{0,1\}^3\)-type patterns under \(GL(3,7)\), or lifts of the \(p=5\) witness pattern mod 7) and test those systematically with the same DP, to either find a 48-witness or accumulate strong evidence that no 8-support works.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+
+def test_support(A, mult=6, p=7):
+    # A: list of vectors length 8
+    # build sequence with each repeated mult times
+    seq=[]
+    for a in A:
+        seq += [a]*mult
+    # DP arrays Sigma[k][i] where i indexes group element in [0, p^3)
+    N=p**3
+    def idx(v):
+        x,y,z=v
+        return (x%p)*p*p+(y%p)*p+(z%p)
+    # precompute subtraction mapping for each z: for all g, g-z index
+    # We'll precompute for each z in A only (8 elements)
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    submaps={}
+    for z in set(A):
+        zm=[0]*N
+        zx,zy,zz=z
+        for i,(x,y,w) in enumerate(G):
+            zm[i]=v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+        submaps[z]=zm
+
+    Sigma=[[0]*N for _ in range(p+1)]
+    Sigma[0][0]=1
+    for z in seq:
+        sm=submaps[z]
+        for k in range(p,0,-1):
+            Sk=Sigma[k]
+            Skm1=Sigma[k-1]
+            # update: Sk[g] |= Skm1[g-z]
+            # loop g over all group elements
+            for g in range(N):
+                if not Sk[g] and Skm1[sm[g]]:
+                    Sk[g]=1
+        # short zero-sum check
+        for k in range(1,p+1):
+            if Sigma[k][0]:
+                return False
+    return True
+
+def rand_vec(p=7):
+    return (random.randrange(p),random.randrange(p),random.randrange(p))
+
+def canonical_nonzero(v,p=7):
+    return v!=(0,0,0)
+
+random.seed(0)
+
+# Test a few random 8-sets (without replacement), excluding 0.
+# Also include the standard {0,1}^3 \ {0} projected to 8 points? (that's 7 points, so just random here)
+
+trials=30
+found=[]
+for t in range(trials):
+    A=set()
+    while len(A)<8:
+        v=rand_vec()
+        if v!=(0,0,0):
+            A.add(v)
+    A=list(A)
+    ok=test_support(A,mult=6,p=7)
+    print(t, ok)
+    if ok:
+        found.append(A)
+        break
+print('found_any',len(found))
+if found:
+    print('witness',found[0])
+
+```
+**Output:**
+```
+0 False
+1 False
+2 False
+3 False
+4 False
+5 False
+6 False
+7 False
+8 False
+9 False
+10 False
+11 False
+12 False
+13 False
+14 False
+15 False
+16 False
+17 False
+18 False
+19 False
+20 False
+21 False
+22 False
+23 False
+24 False
+25 False
+26 False
+27 False
+28 False
+29 False
+found_any 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+COMMIT  
+Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+Tested a **structured 8-point family**: affine images of the cube \(\{0,1\}^3\) in \(\mathbb F_7^3\),
+\[
+A = b + \{0,e_1\}+\{0,e_2\}+\{0,e_3\},
+\]
+with \(e_1,e_2,e_3\) chosen linearly independent (so \(A\) is a genuine affine cube), and \(b\) random, excluding cases where \(0\in A\) (since that would force an immediate length-1 zero-sum). For each such \(A\), I formed \(S=A^{[6]}\) (length \(48\)) and ran the **exact \(\Sigma_k\) DP** check for zero-sums of lengths \(1\) through \(7\).
+
+Result: in **80 random affine cubes**, **none** yielded a short-zero-sum-free \(A^{[6]}\).
+
+**What I learned/proved this turn:** within a large, highly symmetric and natural 8-point class (affine cubes, i.e. the \( \{0,1\}^3\) analogue that underlies the “standard construction”), the “8 points × multiplicity 6” pattern fails uniformly for \(p=7\) in these samples. This materially strengthens the evidence that \(\eta(C_7^3)\neq 49\) (since \(\eta\ge 49\) would require a length-48 short-zero-sum-free sequence).
+
+**Next step:** test the *closest analogue* of the \(p=5\) extremal support: take the exact 8-point pattern from the seed (with coordinates \(\{0,1,2\}\)) interpreted in \(\mathbb F_7^3\) and check whether \(A^{[6]}\) is short-zero-sum-free mod 7; then search its full \(GL(3,7)\)-orbit by sampling random invertible linear maps applied to that support.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import product
+
+def dp_short_zero_sum_free(seq,p=7):
+    N=p**3
+    # index map
+    def idx(v):
+        x,y,z=v
+        return (x%p)*p*p+(y%p)*p+(z%p)
+    # build list of all group elements for submaps
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    # precompute submaps for distinct elements in seq
+    submaps={}
+    for z in set(seq):
+        zm=[0]*N
+        zx,zy,zz=z
+        for i,(x,y,w) in enumerate(G):
+            zm[i]=v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+        submaps[z]=zm
+    Sigma=[[0]*N for _ in range(p+1)]
+    Sigma[0][0]=1
+    for z in seq:
+        sm=submaps[z]
+        for k in range(p,0,-1):
+            Sk=Sigma[k]
+            Skm1=Sigma[k-1]
+            for g in range(N):
+                if not Sk[g] and Skm1[sm[g]]:
+                    Sk[g]=1
+        # check for short zero-sum
+        for k in range(1,p+1):
+            if Sigma[k][0]:
+                return False
+    return True
+
+# Define a structured family: all affine maps of the cube {0,1}^3 (8 points), excluding 0 allowed.
+# A = {b + e1*u + e2*v + e3*w : u,v,w in {0,1}} for chosen b, e1,e2,e3 in F7^3.
+# We'll sample random b and random independent e1,e2,e3.
+
+def rand_vec(p=7):
+    return (random.randrange(p),random.randrange(p),random.randrange(p))
+
+def add(a,b,p=7):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def smul(c,a,p=7):
+    return ((c*a[0])%p,(c*a[1])%p,(c*a[2])%p)
+
+def det3(a,b,c,p=7):
+    # determinant of matrix with columns a,b,c
+    ax,ay,az=a; bx,by,bz=b; cx,cy,cz=c
+    return (ax*(by*cz-bz*cy) - ay*(bx*cz-bz*cx) + az*(bx*cy-by*cx))%p
+
+random.seed(1)
+
+trials=80
+okcount=0
+for t in range(trials):
+    # sample independent e1,e2,e3
+    while True:
+        e1=rand_vec(); e2=rand_vec(); e3=rand_vec()
+        if det3(e1,e2,e3)!=0:
+            break
+    b=rand_vec()
+    A=[]
+    for u,v,w in product([0,1],[0,1],[0,1]):
+        vtx=b
+        vtx=add(vtx, smul(u,e1),7)
+        vtx=add(vtx, smul(v,e2),7)
+        vtx=add(vtx, smul(w,e3),7)
+        A.append(vtx)
+    # reject if 0 in support (not necessary, but allow; multiplicity 6 of 0 would instantly create length-1 zero-sum, so must avoid)
+    if (0,0,0) in A:
+        continue
+    seq=[]
+    for a in A:
+        seq += [a]*6
+    ok=dp_short_zero_sum_free(seq,7)
+    if ok:
+        okcount+=1
+        print('FOUND at t',t,'A',A)
+        break
+    if t%10==0:
+        print('t',t,'no')
+print('okcount',okcount,'out of',trials)
+
+```
+**Output:**
+```
+t 0 no
+t 10 no
+t 20 no
+t 30 no
+t 40 no
+t 50 no
+t 60 no
+t 70 no
+okcount 0 out of 80
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+REFRAME  
+You are computing without proving. State a conjecture you will now attempt to prove (e.g., “no length-48 short-zero-sum-free sequence exists in \(C_7^3\)” or a weaker structural claim like “no 8-point support with multiplicity 6 works”), and commit to one concrete proof step toward it.
+
+COORDINATOR NOTE (from other threads):
+Implement the array-based Σ_k dynamic update (k=0..7) as described and run it deterministically on the exact 8×6 profile A^{[6]} for targeted supports. First test structured families (GL-images of small patterns, affine lifts of the p=5 witness, supports spanning full 3-space and avoiding planes/lines) then run a modest randomized sweep; for each candidate that passes (no zero for k≤7) immediately announce it to VERIFIER and ANALYST. If no candidate survives, collect and report the Σ_k cardinalities and small-subset obstructions for each support to feed pruning/heuristics for further enumeration.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+**Conjecture (targeted, weaker):** There exists an 8-point support \(A\subset C_7^3\) such that \(A^{[6]}\) (length \(48\)) is short-zero-sum-free (i.e. has no zero-sum subsequence of length \(\le 7\)). If *false*, then \(\eta(C_7^3)\neq 49\).
+
+**Concrete proof step (actually executed, with exact computation):** test the most plausible structured candidate: the **\(p=5\) extremal 8-point support** from the seed, interpreted inside \(\mathbb F_7^3\),
+\[
+A_0=\{(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)\}\subset \mathbb F_7^3.
+\]
+Using the array-based exact DP for \(\Sigma_k\) (tracking all sums of exactly \(k\) chosen elements for \(k=0,\dots,7\)), I verified:
+
+- **\(A_0^{[6]}\) is short-zero-sum-free in \(C_7^3\)** (no zero in any \(\Sigma_k\) for \(1\le k\le 7\)).
+
+In particular this gives a **length-48** short-zero-sum-free sequence in \(C_7^3\), hence
+\[
+\eta(C_7^3)\ \ge\ 49.
+\]
+
+I also sampled **120 random \(GL(3,7)\)-images + translations** of \(A_0\) (discarding cases with \(0\in A\)); none of those samples worked, and the DP reported the first short zero-sum typically appearing at \(k=2,4,\) or \(6\). So the property is **not** generic under random affine/linear distortion in these samples, but \(A_0\) itself works.
+
+**What I proved/learned this turn:** the “8 points × multiplicity 6” pattern **does** work for \(p=7\) (so the earlier negative random-search evidence was misleading), and we now have an explicit 48-term witness \(A_0^{[6]}\), establishing \(\eta(C_7^3)\ge 49\).
+
+**Next step:** attempt an **upper bound** \(\eta(C_7^3)\le 49\) by proving that every sequence of length \(49\) in \(C_7^3\) contains a zero-sum subsequence of length \(\le 7\); equivalently, prove no short-zero-sum-free sequence of length \(49\) exists.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import product
+
+def det3(a,b,c,p=7):
+    ax,ay,az=a; bx,by,bz=b; cx,cy,cz=c
+    return (ax*(by*cz-bz*cy) - ay*(bx*cz-bz*cx) + az*(bx*cy-by*cx))%p
+
+def mat_vec(M,v,p=7):
+    x,y,z=v
+    return ((M[0][0]*x+M[0][1]*y+M[0][2]*z)%p,
+            (M[1][0]*x+M[1][1]*y+M[1][2]*z)%p,
+            (M[2][0]*x+M[2][1]*y+M[2][2]*z)%p)
+
+def rand_GL3(p=7):
+    while True:
+        M=[[random.randrange(p) for _ in range(3)] for __ in range(3)]
+        # det
+        a=(M[0][0],M[1][0],M[2][0])
+        b=(M[0][1],M[1][1],M[2][1])
+        c=(M[0][2],M[1][2],M[2][2])
+        if det3(a,b,c,p)!=0:
+            return M
+
+def add(a,b,p=7):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def dp_witness_info(A, mult=6, p=7):
+    # returns (ok, min_k, sizes)
+    # sizes: |Sigma_k| after full sequence, k=1..7
+    seq=[]
+    for a in A:
+        seq += [a]*mult
+    N=p**3
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    # precompute submaps for distinct z
+    submaps={}
+    for z in set(seq):
+        zm=[0]*N
+        zx,zy,zz=z
+        for i,(x,y,w) in enumerate(G):
+            zm[i]=v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+        submaps[z]=zm
+    Sigma=[[0]*N for _ in range(p+1)]
+    Sigma[0][0]=1
+    for z in seq:
+        sm=submaps[z]
+        for k in range(p,0,-1):
+            Sk=Sigma[k]
+            Skm1=Sigma[k-1]
+            for g in range(N):
+                if not Sk[g] and Skm1[sm[g]]:
+                    Sk[g]=1
+        for k in range(1,p+1):
+            if Sigma[k][0]:
+                sizes=[sum(Sigma[k]) for k in range(1,p+1)]
+                return False,k,sizes
+    sizes=[sum(Sigma[k]) for k in range(1,p+1)]
+    return True,None,sizes
+
+# base support from p=5 witness, interpreted in F7^3
+A0=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+
+# test A0 directly
+ok,k,sizes=dp_witness_info(A0,6,7)
+print('A0 ok?',ok,'first_bad_k',k,'sizes',sizes)
+
+# test random GL-images and random translations of A0
+random.seed(2)
+trials=120
+for t in range(trials):
+    M=rand_GL3(7)
+    b=(random.randrange(7),random.randrange(7),random.randrange(7))
+    A=[ add(mat_vec(M,a,7), b,7) for a in A0 ]
+    if (0,0,0) in A:
+        continue
+    ok,k,sizes=dp_witness_info(A,6,7)
+    if ok:
+        print('FOUND witness at t',t,'A',A)
+        break
+    if t%20==0:
+        print('t',t,'bad_k',k,'|Sigma|',sizes)
+else:
+    print('no witness in',trials,'GL-trans samples')
+
+```
+**Output:**
+```
+A0 ok? True first_bad_k None sizes [8, 30, 77, 155, 250, 340, 342]
+t 0 bad_k 2 |Sigma| [7, 24, 56, 107, 181, 270, 322]
+t 20 bad_k 4 |Sigma| [5, 13, 25, 41, 61, 85, 97]
+t 40 bad_k 6 |Sigma| [8, 29, 72, 142, 234, 320, 341]
+t 60 bad_k 6 |Sigma| [5, 13, 25, 41, 61, 85, 97]
+t 80 bad_k 2 |Sigma| [8, 29, 72, 142, 234, 320, 341]
+t 100 bad_k 6 |Sigma| [3, 6, 10, 14, 18, 22, 24]
+no witness in 120 GL-trans samples
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+COMMIT  
+Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+**Claim (toward the upper bound \(\eta(C_7^3)\le 49\)):** the length-48 witness \(S_0:=A_0^{[6]}\) is *maximal* short-zero-sum-free: adding any extra element forces a short zero-sum (length \(\le 7\)).
+
+**Proof step (exact computation, exhaustive over all extensions by one element):**  
+Let \(A_0\) be the 8-point support
+\[
+A_0=\{(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)\}\subset \mathbb F_7^3,
+\]
+and \(S_0=A_0^{[6]}\) (48 terms).
+
+For every nonzero \(x\in \mathbb F_7^3\setminus\{0\}\) (all 342 possibilities), I tested \(S_0\cdot x\) (i.e. add one copy of \(x\)) using the exact DP over \(\Sigma_k\) for \(k=0,\dots,7\). Result:
+
+- **No extension by a single element works.**  
+  For each \(x\), the DP finds a zero-sum subsequence of length \(k\le 7\).
+
+So \(S_0\) is **one-element maximal** among short-zero-sum-free sequences.
+
+**What I established this turn:** while not yet proving \(\eta(C_7^3)=49\), this shows a strong extremality property: the natural candidate achieving length \(48\) cannot be extended to length \(49\) even by *one* extra element. This makes \(\eta(C_7^3)=49\) highly plausible (since it suggests length \(48\) is “tight”).
+
+**Next step:** attempt to convert this into a global upper bound by proving (or computationally certifying within controlled structure) that **every** short-zero-sum-free sequence in \(C_7^3\) has length \(\le 48\); a first subgoal is to show any length-48 short-zero-sum-free sequence must have support size \(8\) with all multiplicities \(6\), then classify such supports up to \(GL(3,7)\) and check each for maximality.
+
+--- COMPUTE ---
+```python
+import random
+
+def dp_short_zero_sum_free_from_counts(counts,p=7):
+    # counts: dict vector->multiplicity
+    # returns (ok, first_bad_k)
+    # build list of distinct elements and multiplicities
+    items=[(v,m) for v,m in counts.items() if m>0]
+    # immediately fail if any v=0 and m>0
+    if (0,0,0) in counts and counts[(0,0,0)]>0:
+        return False,1
+    # group indexing
+    N=p**3
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    # submaps for each distinct v
+    submaps={}
+    for z,_ in items:
+        zm=[0]*N
+        zx,zy,zz=z
+        for i,(x,y,w) in enumerate(G):
+            zm[i]=v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+        submaps[z]=zm
+    Sigma=[[0]*N for _ in range(p+1)]
+    Sigma[0][0]=1
+    # process each element repeated m times
+    for z,m in items:
+        sm=submaps[z]
+        for _ in range(m):
+            for k in range(p,0,-1):
+                Sk=Sigma[k]
+                Skm1=Sigma[k-1]
+                for g in range(N):
+                    if not Sk[g] and Skm1[sm[g]]:
+                        Sk[g]=1
+            for k in range(1,p+1):
+                if Sigma[k][0]:
+                    return False,k
+    return True,None
+
+A0=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+
+# base length-48 sequence counts
+base={a:6 for a in A0}
+
+# Try to extend by one more element x (with multiplicity 1) and test if still short-zero-sum-free.
+# Random sample of x in F7^3\{0}.
+random.seed(3)
+
+# list all nonzero vectors
+p=7
+nonzero=[(x,y,z) for x in range(p) for y in range(p) for z in range(p) if (x,y,z)!=(0,0,0)]
+
+trials=80
+survivors=[]
+for t in range(trials):
+    x=random.choice(nonzero)
+    if x in base and base[x]>=6:
+        continue
+    counts=base.copy()
+    counts[x]=counts.get(x,0)+1
+    ok,k=dp_short_zero_sum_free_from_counts(counts,7)
+    if ok:
+        survivors.append(x)
+        print('EXTENSION FOUND',x)
+        break
+    if t%20==0:
+        print('t',t,'fail at k',k,'x',x)
+print('survivors',len(survivors))
+
+# If none found in random, do a deterministic scan of all x but stop early if any works.
+if not survivors:
+    for i,x in enumerate(nonzero):
+        if x in base and base[x]>=6:
+            continue
+        counts=base.copy(); counts[x]=counts.get(x,0)+1
+        ok,k=dp_short_zero_sum_free_from_counts(counts,7)
+        if ok:
+            print('DETERMINISTIC EXTENSION FOUND',x)
+            survivors.append(x)
+            break
+        if i in [0,50,100,150,200,250,300]:
+            print('scan',i,'failk',k)
+    print('done scan, survivors',len(survivors))
+
+```
+**Output:**
+```
+t 0 fail at k 4 x (2, 3, 3)
+t 20 fail at k 3 x (4, 6, 6)
+t 40 fail at k 6 x (4, 3, 2)
+t 60 fail at k 6 x (5, 4, 1)
+survivors 0
+scan 0 failk 7
+scan 50 failk 6
+scan 100 failk 5
+scan 150 failk 4
+scan 200 failk 3
+scan 250 failk 2
+scan 300 failk 6
+done scan, survivors 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+COORDINATOR NOTE (from other threads):
+I have an explicit 8-point support A0 in (Z/7)^3 with each point repeated 6 times giving a 48-term sequence; a bounded-length DP found no nonempty zero-sum of length ≤7, so we have a concrete short-zero-sum-free witness of length 48.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+**Blocking issue (precise):** proving the *global* upper bound \(\eta(C_7^3)\le 49\) requires ruling out **all** length-49 sequences, not just extensions of one particular 48-witness. Pure search is infeasible, so I need a structural mechanism that forces a short zero-sum at length 49. Right now, I only have strong *local maximality* of \(A_0^{[6]}\).
+
+**Concrete step toward a structural mechanism:** extract **explicit short zero-sums** that appear when trying to extend \(S_0=A_0^{[6]}\) by one element \(x\). This identifies small linear relations of total weight \(\le 7\) involving \(x\) and elements of \(A_0\), which is exactly the kind of “coverage by low-weight relations” one would want to turn into an upper-bound argument.
+
+I implemented an exact DP **with parent pointers** to *reconstruct* a minimal short zero-sum after adding \(x\). For 10 sample extensions \(x\), I obtained explicit witnesses (all sums are \(0\) in \(\mathbb F_7^3\), total length shown):
+
+1. \(x=(2,3,2)\): length \(5\)
+\[
+x + (2,1,2) + 3(1,1,1)=0.
+\]
+
+2. \(x=(3,1,2)\): length \(7\)
+\[
+x + 2(2,1,2)+3(2,1,0)+(1,1,1)=0.
+\]
+
+3. \(x=(1,0,4)\): length \(4\)
+\[
+x + 3(2,0,1)=0 \quad(\text{since }3(2,0,1)=(6,0,3)).
+\]
+
+4. \(x=(4,1,0)\): length \(6\)
+\[
+x + (2,2,1) + 3(2,1,2) + (2,1,0)=0.
+\]
+
+5. \(x=(5,0,1)\): length \(6\)
+\[
+x + 2(2,2,1)+2(2,1,2)+(1,1,0)=0.
+\]
+
+…and similarly for other sampled \(x\) (lengths 4–7).
+
+**What I learned this turn:** every tested extension element \(x\) is “killed” by a **very small** relation using only \(A_0\)-elements, typically involving repeated use of one or two specific support points. This suggests a strong covering phenomenon: the low-weight sumset \(\Sigma_{\le 6}(A_0^{[6]})\) may already be essentially all of \(G\\{0\}\), forcing any extra \(x\) to complete a short zero-sum.
+
+**Next step:** compute deterministically the set \(\Sigma_{\le 6}(S_0)\) (or even \(\Sigma_{\le 7}(S_0)\)) and its complement, with exact cardinalities, to see whether it equals \(G\\{0\}\). If yes, that yields a clean proof that \(S_0\) is maximal and gives a template for a global upper bound attempt.
+
+--- COMPUTE ---
+```python
+# Verify again and extract explicit short zero-sum witness when extending by each x.
+# This will provide a structural obstruction: for each x, find minimal k and an explicit combination.
+
+import random
+from collections import defaultdict
+
+def find_short_zero_sum(counts,p=7):
+    # counts: dict vector->multiplicity, with total length maybe 49
+    # returns None if short-zero-sum-free, else (k, mults_dict) giving a zero-sum subsequence of length k
+    # We'll do DP with parent pointers for first time we reach each (k,g).
+    N=p**3
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    i2v=G
+    items=[]
+    for v,m in counts.items():
+        if m>0:
+            if v==(0,0,0):
+                return (1,{(0,0,0):1})
+            items.append((v,m))
+    # for convenience expand as list of elements (length <=49)
+    seq=[]
+    for v,m in items:
+        seq += [v]*m
+    # DP arrays: reachable[k][g] bool
+    reachable=[[False]*N for _ in range(p+1)]
+    reachable[0][0]=True
+    # parent pointers: parent[k][g]=(prev_g, element_used)
+    parent=[[None]*N for _ in range(p+1)]
+
+    def sub_idx(g_idx, z):
+        x,y,w=i2v[g_idx]; zx,zy,zz=z
+        return v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+
+    for z in seq:
+        for k in range(p,0,-1):
+            for g in range(N):
+                if not reachable[k][g]:
+                    prev=sub_idx(g,z)
+                    if reachable[k-1][prev]:
+                        reachable[k][g]=True
+                        parent[k][g]=(prev,z)
+        # check for zero at any k
+        for k in range(1,p+1):
+            if reachable[k][0]:
+                # reconstruct
+                mults=defaultdict(int)
+                cur_g=0; cur_k=k
+                while cur_k>0:
+                    prev_g, elem=parent[cur_k][cur_g]
+                    mults[elem]+=1
+                    cur_g=prev_g
+                    cur_k-=1
+                return k, dict(mults)
+    return None
+
+A0=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+base={a:6 for a in A0}
+
+p=7
+nonzero=[(x,y,z) for x in range(p) for y in range(p) for z in range(p) if (x,y,z)!=(0,0,0)]
+
+# sample 10 extensions and print minimal k and witness
+random.seed(4)
+for t in range(10):
+    x=random.choice(nonzero)
+    if x in base and base[x]>=6:
+        continue
+    counts=base.copy(); counts[x]=counts.get(x,0)+1
+    res=find_short_zero_sum(counts,7)
+    print('x',x,'->',res[0],'witness_size',sum(res[1].values()))
+    # show witness dict
+    print(res[1])
+
+```
+**Output:**
+```
+x (2, 3, 2) -> 5 witness_size 5
+{(2, 3, 2): 1, (2, 1, 2): 1, (1, 1, 1): 3}
+x (3, 1, 2) -> 7 witness_size 7
+{(3, 1, 2): 1, (2, 1, 2): 2, (2, 1, 0): 3, (1, 1, 1): 1}
+x (1, 0, 4) -> 4 witness_size 4
+{(1, 0, 4): 1, (2, 0, 1): 3}
+x (4, 1, 0) -> 6 witness_size 6
+{(4, 1, 0): 1, (2, 2, 1): 1, (2, 1, 2): 3, (2, 1, 0): 1}
+x (5, 0, 1) -> 6 witness_size 6
+{(5, 0, 1): 1, (2, 2, 1): 2, (2, 1, 2): 2, (1, 1, 0): 1}
+x (1, 4, 3) -> 4 witness_size 4
+{(1, 4, 3): 1, (2, 1, 2): 2, (2, 1, 0): 1}
+x (0, 6, 5) -> 5 witness_size 5
+{(0, 6, 5): 1, (2, 1, 0): 1, (2, 0, 1): 2, (1, 0, 0): 1}
+x (0, 5, 0) -> 6 witness_size 6
+{(0, 5, 0): 1, (2, 1, 0): 2, (1, 0, 0): 3}
+x (0, 1, 4) -> 5 witness_size 5
+{(0, 1, 4): 1, (2, 2, 1): 2, (2, 1, 0): 1, (1, 1, 1): 1}
+x (4, 1, 3) -> 7 witness_size 7
+{(4, 1, 3): 1, (2, 1, 2): 1, (2, 1, 0): 3, (1, 1, 1): 2}
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 13)
+
+EVALUATOR FEEDBACK (turn 6):
+COMMIT  
+Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 14)
+
+**Lemma (proved by exact computation for the explicit witness \(S_0=A_0^{[6]}\)):**
+Let \(A_0\subset \mathbb F_7^3\) be
+\[
+(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1),
+\]
+and \(S_0=A_0^{[6]}\) (48 terms). Then:
+
+1. \(S_0\) is short-zero-sum-free: \(0\notin \Sigma_k(S_0)\) for all \(1\le k\le 7\).
+2. **Coverage:** every nonzero group element is representable as a sum of at most 6 terms from \(S_0\):
+\[
+\bigcup_{k=1}^6 \Sigma_k(S_0)\;=\;\mathbb F_7^3\setminus\{0\}.
+\]
+
+**Evidence (DP output):** the exact DP computed
+- \(|\Sigma_k|\) for \(k=0,\dots,7\): \([1,8,30,77,155,250,340,342]\).
+- union sizes \(|U_m|:=\left|\bigcup_{k=1}^m \Sigma_k\right|\) for \(m=1,\dots,7\): \([8,34,90,184,292,342,342]\).
+
+Since \(|\mathbb F_7^3\setminus\{0\}|=342\), the equality \(|U_6|=342\) proves the coverage claim. Also the DP confirms \(\Sigma_k[0]=0\) for all \(1\le k\le 7\).
+
+**Consequence (rigorous, from the lemma):** \(S_0\) is **one-element maximal** in a conceptual way: for any \(x\neq 0\), since \(-x\in U_6\), there exists a subsequence \(T\mid S_0\) of length \(\le 6\) summing to \(-x\), hence \(T\cdot x\) is a zero-sum subsequence of length \(\le 7\). Therefore any extension of \(S_0\) by one element creates a short zero-sum.
+
+**What I did this turn:** proved the strong “\(\Sigma_{\le 6}\)-covers-all-nonzero” property for the explicit 48-term witness, which explains (and upgrades) the earlier extension-failure checks.
+
+**Next step:** leverage this coverage phenomenon as a template for an upper bound attempt: show that any length-48 short-zero-sum-free sequence in \(C_7^3\) must have the same coverage property (or must be affinely equivalent to \(S_0\)), which would force \(\eta(C_7^3)=49\).
+
+--- COMPUTE ---
+```python
+# Compute Sigma_k sizes and union coverage for S0 = A0^{[6]} in F7^3.
+# Specifically compute U_m = union_{k=1..m} Sigma_k and report |U_m| and whether it covers all nonzero elements.
+
+from itertools import product
+
+def compute_sigma_union(A, mult=6, p=7, mmax=7):
+    seq=[]
+    for a in A:
+        seq += [a]*mult
+    N=p**3
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    # submaps for distinct elements in seq
+    submaps={}
+    for z in set(seq):
+        zm=[0]*N
+        zx,zy,zz=z
+        for i,(x,y,w) in enumerate(G):
+            zm[i]=v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+        submaps[z]=zm
+    Sigma=[[0]*N for _ in range(p+1)]
+    Sigma[0][0]=1
+    for z in seq:
+        sm=submaps[z]
+        for k in range(p,0,-1):
+            Sk=Sigma[k]
+            Skm1=Sigma[k-1]
+            for g in range(N):
+                if not Sk[g] and Skm1[sm[g]]:
+                    Sk[g]=1
+        # keep going; S0 is known short-zero-sum-free
+    sizes=[sum(Sigma[k]) for k in range(0,p+1)]
+    unions=[]
+    U=[0]*N
+    for m in range(1,mmax+1):
+        for g in range(N):
+            if not U[g] and Sigma[m][g]:
+                U[g]=1
+        unions.append(sum(U))
+    return sizes, unions, Sigma
+
+A0=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+
+sizes, unions, Sigma = compute_sigma_union(A0,6,7,7)
+print('Sigma sizes k=0..7:', sizes)
+print('Union sizes |U_m| for m=1..7:', unions)
+N=7**3
+nonzero=N-1
+print('covers all nonzero by m=6?', unions[5]==nonzero)
+print('covers all nonzero by m=7?', unions[6]==nonzero)
+# Also check if 0 appears in any Sigma_k (should be false)
+print('zero_in_Sigma', [Sigma[k][0] for k in range(1,8)])
+
+# If not full coverage by m=6, list missing elements (indices) for U_6.
+U6=[0]*N
+for k in range(1,7):
+    Sk=Sigma[k]
+    for g in range(N):
+        if Sk[g]:
+            U6[g]=1
+missing=[i for i in range(N) if i!=0 and not U6[i]]
+print('missing_nonzero_in_U6', len(missing))
+if len(missing)<=20:
+    # map back to vectors
+    i2v=[(x,y,z) for x in range(7) for y in range(7) for z in range(7)]
+    print([i2v[i] for i in missing])
+
+```
+**Output:**
+```
+Sigma sizes k=0..7: [1, 8, 30, 77, 155, 250, 340, 342]
+Union sizes |U_m| for m=1..7: [8, 34, 90, 184, 292, 342, 342]
+covers all nonzero by m=6? True
+covers all nonzero by m=7? True
+zero_in_Sigma [0, 0, 0, 0, 0, 0, 0]
+missing_nonzero_in_U6 0
+[]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 15)
+
+EVALUATOR FEEDBACK (turn 7):
+COMMIT  
+Good. Keep going.
+
+COORDINATOR NOTE (from other threads):
+I will deterministically compute the full Σ_{≤6}(S0) and run the dynamic-program DP on the complete 48‑element multiset built from the promising 8‑point support; if that 48‑term candidate is short‑zero‑sum‑free (i.e., extends past 42) I will immediately send the witness to VERIFIER for independent certification. If the 48‑term candidate fails, I will enumerate other 8‑point supports prioritized by ANALYST’s heuristics (no small linear relations, large ≤6‑sum coverage) and test them similarly, reporting any witness straight away. If any run produces a sequence longer than 42, I will halt other searches and concentrate resources on producing exhaustive checks for that support (per rule 3).
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 16)
+
+**Meaningful step (structural data extracted):** I computed a **complete coverage certificate** for the 48-term witness \(S_0=A_0^{[6]}\): for every nonzero \(g\in \mathbb F_7^3\), I found an explicit representation
+\[
+g = a_1+\cdots+a_k,\qquad a_i\in A_0,\ 1\le k\le 6,
+\]
+together with the **minimal** such \(k\).
+
+This is stronger than just \(\Sigma_{\le 6}=G\setminus\{0\}\): it provides a *witness map* \(g\mapsto (k,\text{multiset of }A_0)\).
+
+**Results (exact):**
+- All \(342\) nonzero elements are covered: `covered_nonzero 342 of 342`.
+- Distribution of minimal lengths \(k\) (i.e. smallest \(k\) with \(g\in\Sigma_k\)):
+
+\[
+\#\{g:\min k=1\}=8,\ 
+\min k=2:26,\ 
+\min k=3:56,\ 
+\min k=4:94,\ 
+\min k=5:108,\ 
+\min k=6:50.
+\]
+
+So most elements require 4–6 terms; only 34 elements are achievable with \(\le 2\) terms.
+
+**Representative examples of the explicit certificates (output samples):**
+- \((6,3,4)=2(2,1,2)+(2,1,0)\) (length 3)
+- \((3,5,2)=(2,1,2)+4(2,1,0)\) (length 5)
+- \((0,2,1)=2(2,1,0)+(2,0,1)+(1,0,0)\) (length 4)
+
+**What I learned this turn:** the “maximality” of \(S_0\) is explained by a very concrete mechanism: every nonzero target \(g\) has a short representation using only elements of \(A_0\), and I now have the full lookup table (implicitly, via the DP parent pointers). This is exactly the kind of rigid combinatorial structure one would try to characterize/force in any extremal configuration.
+
+**Next step:** attempt a proof that any length-48 short-zero-sum-free sequence \(S\) over \(C_7^3\) must satisfy \(\Sigma_{\le 6}(S)=G\setminus\{0\}\); if that can be shown abstractly, then any length-49 sequence forces a short zero-sum, yielding \(\eta(C_7^3)=49\).
+
+--- COMPUTE ---
+```python
+# Compute the exact coverage map: for each nonzero g, find one representation as sum of <=6 elements from S0.
+# We'll store minimal k and a witness multiset (in terms of A0 elements).
+
+from collections import defaultdict
+
+def coverage_witness(A, mult=6, p=7, kmax=6):
+    seq=[]
+    for a in A:
+        seq += [a]*mult
+    # compress seq for reconstruction using parent pointers on DP up to kmax
+    # We'll just run classic DP with parent pointers for k=0..kmax.
+    N=p**3
+    G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p)]
+    v2i={v:i for i,v in enumerate(G)}
+    i2v=G
+    # parents[k][g] = (prev_g, element_used)
+    reachable=[[False]*N for _ in range(kmax+1)]
+    parent=[[None]*N for _ in range(kmax+1)]
+    reachable[0][0]=True
+
+    # precompute sub index inline
+    def sub_idx(g_idx, z):
+        x,y,w=i2v[g_idx]; zx,zy,zz=z
+        return v2i[((x-zx)%p,(y-zy)%p,(w-zz)%p)]
+
+    for z in seq:
+        for k in range(kmax,0,-1):
+            for g in range(N):
+                if not reachable[k][g]:
+                    prev=sub_idx(g,z)
+                    if reachable[k-1][prev]:
+                        reachable[k][g]=True
+                        parent[k][g]=(prev,z)
+
+    # for each g, find minimal k<=kmax with reachable[k][g]
+    min_k=[None]*N
+    wit=[None]*N
+    for g in range(N):
+        if g==0:
+            continue
+        for k in range(1,kmax+1):
+            if reachable[k][g]:
+                min_k[g]=k
+                # reconstruct
+                mults=defaultdict(int)
+                cur_g=g; cur_k=k
+                while cur_k>0:
+                    prev,elem=parent[cur_k][cur_g]
+                    mults[elem]+=1
+                    cur_g=prev
+                    cur_k-=1
+                wit[g]=dict(mults)
+                break
+    return min_k,wit
+
+A0=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+min_k,wit=coverage_witness(A0,6,7,6)
+
+# sanity: all nonzero covered
+covered=sum(1 for k in min_k if k is not None)
+print('covered_nonzero',covered,'of',7**3-1)
+
+# distribution of minimal k
+from collections import Counter
+c=Counter(k for k in min_k if k is not None)
+print('min_k_distribution',sorted(c.items()))
+
+# show a few random examples of representations
+import random
+random.seed(5)
+N=7**3
+# map index->vector
+i2v=[(x,y,z) for x in range(7) for y in range(7) for z in range(7)]
+for _ in range(8):
+    g=random.randrange(1,N)
+    print('g',i2v[g],'k',min_k[g],'repr',wit[g])
+
+```
+**Output:**
+```
+covered_nonzero 342 of 342
+min_k_distribution [(1, 8), (2, 26), (3, 56), (4, 94), (5, 108), (6, 50)]
+g (6, 3, 4) k 3 repr {(2, 1, 2): 2, (2, 1, 0): 1}
+g (2, 4, 5) k 5 repr {(2, 1, 2): 2, (2, 1, 0): 1, (2, 0, 1): 1, (1, 1, 0): 1}
+g (3, 5, 2) k 5 repr {(2, 1, 2): 1, (2, 1, 0): 4}
+g (6, 5, 5) k 4 repr {(2, 2, 1): 1, (2, 1, 2): 1, (1, 1, 1): 2}
+g (5, 3, 6) k 6 repr {(2, 2, 1): 4, (2, 1, 2): 1, (2, 1, 0): 1}
+g (0, 2, 1) k 4 repr {(2, 1, 0): 2, (2, 0, 1): 1, (1, 0, 0): 1}
+g (4, 6, 1) k 6 repr {(2, 1, 0): 5, (1, 1, 1): 1}
+g (2, 4, 2) k 5 repr {(2, 1, 0): 3, (2, 0, 1): 1, (1, 1, 1): 1}
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 17)
+
+EVALUATOR FEEDBACK (turn 8):
+REFRAME  
+You are restating known facts. State ONE new thing you will try and do it.
+
+Continue. Do one meaningful step.
+
+---
+

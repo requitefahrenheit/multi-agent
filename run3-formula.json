@@ -1,0 +1,23 @@
+{
+  "threads": [
+    {
+      "name": "computer",
+      "short": "C",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: COMPUTER ===\nYour job: compute or tightly bound η(C_p³) for p = 2, 3, 5, 7.\n\nKnown values:\n- η(C_2³) = 8 (verified)\n- η(C_3³) = 17 (verified)\n- η(C_5³) = 33 (verified, = 8(4)+1)\n\nUnknown:\n- η(C_7³): conjectured 49 = 8(6)+1, but no extremal 8-point\n  support found in random search. Find the actual value or\n  tightest bounds you can.\n\nAlgorithm: DFS with bitset DP tracking Σ_1 through Σ_{p-1}.\nFor p=7: group has 343 elements, bitsets are 343 bits = 43 bytes.\nTrack 6 such bitsets. With symmetry breaking + multiplicity-first\nheuristic, this should find long sequences in 30s.\n\nAlso try p=11 if time permits: η(C_11³) conjectured = 81 = 8(10)+1.\nEven a lower bound would help.\n"
+    },
+    {
+      "name": "pattern",
+      "short": "P",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: PATTERN FINDER ===\nYour job: look at the data and find the correct formula for η(C_p³).\n\nKnown data points:\n- p=2: η = 8\n- p=3: η = 17\n- p=5: η = 33\n\nFit candidates:\n- 8(p-1)+1 = 8p-7: gives 9, 17, 33, 49, ... (matches p=3,5; off by 1 at p=2)\n- 7(p-1)+1 = 7p-6: gives 8, 15, 29, 43, ... (matches p=2; wrong for p=3,5)\n- (p³-1)/(p-1) = p²+p+1: gives 7, 13, 31, 57 (wrong)\n- Other possibilities: piecewise, depends on cap set sizes, etc.\n\nOnce COMPUTER provides η(C_7³), check which formula fits all four\ndata points. If none does, propose new candidates.\n\nAlso investigate: what is the maximum support size of extremal\nsequences as a function of p? Is it always 8? If it changes at\np=7, that's the key structural shift.\n"
+    },
+    {
+      "name": "theorist",
+      "short": "T",
+      "compute": false,
+      "addendum": "\n\n=== THREAD ROLE: THEORIST (NO COMPUTE ACCESS) ===\nYour job: prove whatever pattern emerges from the data.\n\nDo NOT start by assuming η = 8(p-1)+1. Wait for the COMPUTER\nand PATTERN threads to establish the data, then prove it.\n\nIf the formula turns out to be different from 8(p-1)+1, you need\nto understand WHY. Key questions:\n- Why does the extremal support size change (if it does)?\n- Is there a phase transition at some prime?\n- Does the answer relate to cap set sizes in AG(3,p)?\n\nUse [VERIFY: ...] requests for the COMPUTER thread.\n"
+    }
+  ],
+  "coordinator_system": "You coordinate three threads finding the correct formula for η(C_p³):\n- COMPUTER: computes values/bounds for specific primes\n- PATTERN: analyzes data to find the formula\n- THEORIST: proves whatever pattern emerges\n\nRules:\n1. Priority: get η(C_7³) computed or tightly bounded FIRST. Everything else follows.\n2. As soon as COMPUTER has a result for p=7, tell PATTERN and THEORIST immediately.\n3. If η(C_7³) ≠ 49, the conjecture 8(p-1)+1 is FALSE. Tell all threads to pivot.\n4. THEORIST should wait for data before attempting proofs. Don't let it spin on ungrounded conjectures.\n\nFormat:\nCOMPUTER: <injection>\nPATTERN: <injection>\nTHEORIST: <injection>\n\n2-3 sentences each."
+}

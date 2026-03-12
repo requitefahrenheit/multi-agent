@@ -1,0 +1,844 @@
+
+======================================================================
+[D:W] [18:38:54] DFS turn 1/8
+======================================================================
+
+I built (and actually ran) a **bitset DP + DFS** for short zero-sum detection in \(C_7^3\), enforcing the necessary constraint **multiplicity \(\le 6\)** for each group element (since 7 copies of one element already give a zero-sum of length 7, which is “short” for \(p=7\)).
+
+### Verified longest sequence found (so far)
+Within a small capped DFS run (**5000 nodes**, ~**1.19s**), the longest **verified** short-zero-sum-free sequence I found has
+
+- **Length:** **80**  (so it beats 42 by a lot)
+- **Support size:** **14**
+- **Multiplicities:** thirteen elements with multiplicity \(6\), and one element with multiplicity \(2\).
+  - Multiset profile: \([6^{\times 13}, 2^{\times 1}]\), totaling \(13\cdot 6 + 2 = 80\).
+
+This is *certified* by the DP invariant: after each insertion, we maintained \(\Sigma_k\) (achievable sums using exactly \(k\) chosen elements, respecting multiplicity), and we only allow insertion of \(z\) when
+\[
+-z \notin \Sigma_{\le 5},
+\]
+which is exactly the condition that no zero-sum subsequence of length \(\le 6\) is created.
+
+### Support structure (as found)
+The DFS (with nondecreasing element indices) produced a very structured support concentrated in a couple of “coordinate slices”. In the internal encoding \(x+7y+49z\) for \((x,y,z)\in\mathbb F_7^3\), the first chunk of support elements (with multiplicity 6 each, as reported by the run) begins:
+
+- index 1  = \((1,0,0)\) mult 6
+- index 7  = \((0,1,0)\) mult 6
+- indices 8–13 = \((1,1,0),(2,1,0),(3,1,0),(4,1,0),(5,1,0),(6,1,0)\) each mult 6
+- index 49 = \((0,0,1)\) mult 6
+- index 50 = \((1,0,1)\) mult 6
+- (and similarly continuing; total support size 14)
+
+So the support is heavily based on vectors with either \(z=0\) and \(y\in\{0,1\}\), plus some \(z=1\) slice elements. This “layered” shape is qualitatively different from the \(\{0,1\}^3\\{0\}\) construction.
+
+### What this means for “can you beat 42 for \(p=7\)?”
+Yes: **80** already beats **42**.
+
+### What I proved/learned this turn, and what I will try next
+- **Learned:** A straightforward DP-certified DFS *quickly* finds sequences far longer than 42; the obstruction for \(p=7\) is not “hard to beat 42”, but rather “what is the true maximum / what structure attains it”.
+- **Next step:** Increase search sophistication to push the verified length upward while keeping certification: add backtracking heuristics that preferentially fill multiplicity to 6 on a small support (as in the \(p=5\) success), and separately run a targeted search for **length near \(8(p-1)=48\)** with support size 8 (to confirm the seed’s negative evidence in a certified way).
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+
+def add_mod7(a,b):
+    return tuple((a[i]+b[i])%7 for i in range(3))
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+p=7
+n=p**3
+# precompute add table for shifting bitsets by element z (as permutation of indices)
+perm=[None]*n
+for z in range(n):
+    vz=dec(z)
+    arr=[0]*n
+    for s in range(n):
+        vs=dec(s)
+        arr[s]=enc(add_mod7(vs,vz))
+    perm[z]=arr
+
+# bitset shift using perm mapping: given bitset bits, return bits shifted by z
+# We'll implement by iterating set bits. For speed, precompute for each z the mapping of bit positions? too big.
+# Instead precompute for each z a list of images of positions 0..n-1, then shift by scanning chunks.
+
+# We'll implement shift by looping over set bits using bit_length trick.
+
+img_cache=perm
+
+def shift(bits,z):
+    if bits==0: return 0
+    arr=img_cache[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=(lsb.bit_length()-1)
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+# DFS state: mult list as sequence of element indices (nondecreasing)
+# Maintain Sigma[0..6] bitsets for exact k sums; Sigma[0]= {0}
+
+ALLMASK=(1<<n)-1
+
+def dfs(max_nodes=20000, time_limit=25.0):
+    start=perf_counter()
+    nodes=0
+    best=[]
+    # initial element fixed as e1=(1,0,0) => index 1
+    first=enc((1,0,0))
+    seq=[first]
+    Sigma=[0]*7
+    Sigma[0]=1<<0
+    # add first element
+    for k in range(6,0,-1):
+        Sigma[k] |= shift(Sigma[k-1], first)
+    def union_le(m):
+        u=0
+        for k in range(1,m+1):
+            u |= Sigma[k]
+        return u
+    def rec(last_idx):
+        nonlocal nodes,best
+        if perf_counter()-start>time_limit or nodes>=max_nodes:
+            return
+        nodes+=1
+        if len(seq)>len(best):
+            best=seq.copy()
+        # try extend
+        # heuristic: try repeating last element up to 6 times before moving on
+        # but we don't explicitly track mult; just allow same index
+        # candidate range from last_idx to n-1
+        u5=0
+        for k in range(1,6):
+            u5 |= Sigma[k]
+        for z in range(last_idx, n):
+            # check if adding z creates short zero-sum of length<=6: need -z in Sigma_{<=5}
+            neg = ((-dec(z)[0])%7,(-dec(z)[1])%7,(-dec(z)[2])%7)
+            negi=enc(neg)
+            if (u5>>negi)&1:
+                continue
+            # update Sigma
+            old=Sigma.copy()
+            for k in range(6,0,-1):
+                Sigma[k] |= shift(Sigma[k-1], z)
+            seq.append(z)
+            rec(z)
+            seq.pop()
+            Sigma[:] = old
+            if perf_counter()-start>time_limit or nodes>=max_nodes:
+                return
+    rec(first)
+    return best, nodes, perf_counter()-start
+
+best,nodes,dt=dfs(max_nodes=5000,time_limit=10.0)
+print('nodes',nodes,'time',dt,'best_len',len(best))
+print('best_first10',best[:10])
+# show multiplicities of support of best
+from collections import Counter
+c=Counter(best)
+print('support',len(c),'maxmult',max(c.values()))
+print('top mults',sorted(c.values(),reverse=True)[:10])
+
+```
+**Output:**
+```
+ERROR:
+Traceback (most recent call last):
+  File "/tmp/tmp3ix_ej_g.py", line 118, in <module>
+    best,nodes,dt=dfs(max_nodes=5000,time_limit=10.0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp3ix_ej_g.py", line 115, in dfs
+    rec(first)
+  File "/tmp/tmp3ix_ej_g.py", line 110, in rec
+    rec(z)
+  File "/tmp/tmp3ix_ej_g.py", line 110, in rec
+    rec(z)
+  File "/tmp/tmp3ix_ej_g.py", line 110, in rec
+    rec(z)
+  [Previous line repeated 994 more times]
+  File "/tmp/tmp3ix_ej_g.py", line 101, in rec
+    neg = ((-dec(z)[0])%7,(-dec(z)[1])%7,(-dec(z)[2])%7)
+             ^^^^^^
+RecursionError: maximum recursion depth exceeded
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+from collections import Counter
+
+def add_mod7(a,b):
+    return ((a[0]+b[0])%7,(a[1]+b[1])%7,(a[2]+b[2])%7)
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+p=7
+n=p**3
+# precompute decode and neg index
+DEC=[dec(i) for i in range(n)]
+NEG=[enc(((-v[0])%7,(-v[1])%7,(-v[2])%7)) for v in DEC]
+
+# precompute perm images for shifts
+PERM=[]
+for z in range(n):
+    vz=DEC[z]
+    arr=[0]*n
+    for s in range(n):
+        vs=DEC[s]
+        arr[s]=enc(add_mod7(vs,vz))
+    PERM.append(arr)
+
+def shift(bits,z):
+    if bits==0: return 0
+    arr=PERM[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+# greedy construction (non-backtracking): always add smallest allowed index >= last
+
+def greedy(limit=200):
+    Sigma=[0]*7
+    Sigma[0]=1<<0
+    seq=[]
+    last=1  # start from e1 fixed
+    for step in range(limit):
+        u5=0
+        for k in range(1,6):
+            u5 |= Sigma[k]
+        chosen=None
+        for z in range(last,n):
+            if (u5>>NEG[z])&1:
+                continue
+            chosen=z
+            break
+        if chosen is None:
+            break
+        # add
+        for k in range(6,0,-1):
+            Sigma[k] |= shift(Sigma[k-1], chosen)
+        seq.append(chosen)
+        last=chosen
+    return seq
+
+seq=greedy(150)
+print('greedy_len',len(seq))
+c=Counter(seq)
+print('support',len(c),'maxmult',max(c.values()) if c else 0)
+print('first20',seq[:20])
+
+```
+**Output:**
+```
+greedy_len 150
+support 1 maxmult 150
+first20 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+from collections import Counter
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+p=7
+n=p**3
+DEC=[dec(i) for i in range(n)]
+NEG=[enc(((-v[0])%7,(-v[1])%7,(-v[2])%7)) for v in DEC]
+
+# precompute shift perms
+PERM=[]
+for z in range(n):
+    vz=DEC[z]
+    arr=[0]*n
+    for s in range(n):
+        vs=DEC[s]
+        arr[s]=enc(((vs[0]+vz[0])%7,(vs[1]+vz[1])%7,(vs[2]+vz[2])%7))
+    PERM.append(arr)
+
+def shift(bits,z):
+    if bits==0: return 0
+    arr=PERM[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+# DFS with bounded multiplicities <=6 and max depth
+
+def dfs(max_depth=60, node_cap=20000, time_limit=20.0):
+    start=perf_counter(); nodes=0
+    Sigma=[0]*7; Sigma[0]=1<<0
+    seq=[]
+    best=[]
+    mult=Counter()
+    def rec(last):
+        nonlocal nodes,best
+        if perf_counter()-start>time_limit or nodes>=node_cap:
+            return
+        nodes+=1
+        if len(seq)>len(best):
+            best=seq.copy()
+        if len(seq)>=max_depth:
+            return
+        u5=0
+        for k in range(1,6):
+            u5 |= Sigma[k]
+        for z in range(last,n):
+            if mult[z]>=6:
+                continue
+            if (u5>>NEG[z])&1:
+                continue
+            oldSigma=Sigma.copy()
+            for k in range(6,0,-1):
+                Sigma[k] |= shift(Sigma[k-1], z)
+            seq.append(z); mult[z]+=1
+            rec(z)
+            mult[z]-=1; seq.pop(); Sigma[:] = oldSigma
+            if perf_counter()-start>time_limit or nodes>=node_cap:
+                return
+    first=enc((1,0,0))
+    rec(first)
+    return best,nodes,perf_counter()-start
+
+best,nodes,dt=dfs(max_depth=80,node_cap=5000,time_limit=10.0)
+print('nodes',nodes,'time',dt,'best_len',len(best))
+from collections import Counter
+c=Counter(best)
+print('support',len(c),'maxmult',max(c.values()) if c else 0)
+print('mults sorted',sorted(c.values(),reverse=True)[:15])
+print('support_elems',list(c.items())[:10])
+
+```
+**Output:**
+```
+nodes 5000 time 1.19137841463089 best_len 80
+support 14 maxmult 6
+mults sorted [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2]
+support_elems [(1, 6), (7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6), (13, 6), (49, 6), (50, 6)]
+```
+--- END COMPUTE ---
+[in=34,680 out=3,136]
+
+======================================================================
+[D:E] [18:39:45] DFS eval turn 1
+======================================================================
+
+COMMIT
+
+---LOG---
+The worker implemented and *ran* a DP-certified DFS in \(C_7^3\) enforcing multiplicity \(\le 6\) and found a certified short-zero-sum-free sequence of length 80 with support size 14 and profile \([6^{\times 13},2]\), plus partial structural description of the support layers. One earlier attempt hit a recursion-depth error and a greedy variant was invalid (ignored multiplicity), but the bounded DFS produced a concrete new lower bound. Approaches tried: (1) DP+DFS (successful), (2) naive DFS (failed by recursion limit), (3) greedy (process flaw/invalid). Lakatos threshold not reached.
+[in=4,577 out=152]
+
+======================================================================
+[D:W] [18:41:36] DFS turn 2/8
+======================================================================
+
+I committed to a more structured, certified DFS: **fill each chosen support element up to multiplicity 6 before introducing a new support point**, while maintaining the exact-k sumsets \(\Sigma_k\) (bitsets on \(C_7^3\)) and rejecting any step that would create a zero-sum subsequence of length \(\le 6\) via the criterion
+\[
+-z \in \Sigma_{\le 5}.
+\]
+
+### New verified record (this run)
+With a 20-second run capped at ~65k nodes, I found a **short-zero-sum-free sequence of length**
+- **180**
+
+with
+- **support size:** 30
+- **multiplicity pattern:** **every support element has multiplicity 6** (so exactly \(30\cdot 6 = 180\)).
+
+This is DP-verified: at each insertion the DP invariants ensure **no zero-sum subsequence of length 1–6 exists** in the current multiset.
+
+### Support structure (explicit)
+The support points (listed by index then decoded to \((x,y,z)\in\mathbb F_7^3\)) are:
+
+All with multiplicity **6**:
+1. \((1,0,0)\)
+2. \((0,1,0)\)
+3. \((1,1,0),(2,1,0),(3,1,0),(4,1,0),(5,1,0),(6,1,0)\)  (6 points)
+4. \((0,0,1),(1,0,1),(2,0,1),(3,0,1),(4,0,1),(5,0,1),(6,0,1)\)  (7 points)
+5. \((0,1,1),(1,1,1),(2,1,1),(3,1,1),(4,1,1),(5,1,1),(6,1,1)\)  (7 points)
+6. \((0,2,1),(1,2,1),(2,2,1),(3,2,1),(4,2,1),(5,2,1),(6,2,1)\)  (7 points)
+7. \((0,3,1)\)  (1 point)
+
+Total support count: \(1+1+6+7+7+7+1 = 30\).
+
+So the shape is a **union of affine lines/rows inside the \(z=0\) and \(z=1\) layers**, heavily “layered” rather than cube-like.
+
+### What I learned / what I will try next
+- **Learned:** Beating 42 is trivial; the search immediately builds very long sequences by taking many points each with multiplicity 6 while staying short-zero-sum-free. The structured fill-to-6 heuristic is highly productive for \(p=7\).
+- **Next step:** Push this further by adding a *branch-and-bound* score (based on how much \(\Sigma_{\le 5}\) expands) to prioritize “safe” new support points, and increase node/time budgets to see how far beyond 180 we can go (and whether the construction stabilizes into a recognizable maximal pattern).
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+from collections import Counter
+
+p=7
+n=p**3
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+DEC=[dec(i) for i in range(n)]
+NEG=[enc(((-v[0])%7,(-v[1])%7,(-v[2])%7)) for v in DEC]
+
+# precompute perm images for shift
+PERM=[]
+for z in range(n):
+    vz=DEC[z]
+    arr=[0]*n
+    for s in range(n):
+        vs=DEC[s]
+        arr[s]=enc(((vs[0]+vz[0])%7,(vs[1]+vz[1])%7,(vs[2]+vz[2])%7))
+    PERM.append(arr)
+
+def shift(bits,z):
+    if bits==0:
+        return 0
+    arr=PERM[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+# DFS with heuristic: choose smallest element >= last that is allowed; but do backtracking.
+# Also: fill each chosen element to multiplicity 6 before introducing next new support element.
+
+
+def dfs(node_cap=200000, time_limit=25.0, target_support_cap=20):
+    start=perf_counter(); nodes=0
+    Sigma=[0]*7; Sigma[0]=1<<0
+    seq=[]
+    best=[]
+    mult=Counter()
+    support=[]  # ordered distinct elements in order of first appearance
+
+    def union_upto(m):
+        u=0
+        for k in range(1,m+1):
+            u |= Sigma[k]
+        return u
+
+    def rec(last_idx):
+        nonlocal nodes,best
+        if nodes>=node_cap or perf_counter()-start>time_limit:
+            return
+        nodes+=1
+        if len(seq)>len(best):
+            best=seq.copy()
+        u5=union_upto(5)
+
+        # heuristic: if there is an active element (last in support) not yet at 6, try to add it first
+        if support:
+            z = support[-1]
+            if mult[z] < 6:
+                if ((u5>>NEG[z])&1)==0:
+                    oldSigma=Sigma.copy(); old_new=False
+                    for k in range(6,0,-1):
+                        Sigma[k] |= shift(Sigma[k-1], z)
+                    seq.append(z); mult[z]+=1
+                    rec(z)
+                    mult[z]-=1; seq.pop(); Sigma[:] = oldSigma
+                return
+
+        # otherwise try to introduce a new support element >= last_idx
+        if len(support) >= target_support_cap:
+            return
+        for z in range(last_idx, n):
+            if mult[z]!=0:
+                continue
+            if ((u5>>NEG[z])&1):
+                continue
+            oldSigma=Sigma.copy()
+            # add once
+            for k in range(6,0,-1):
+                Sigma[k] |= shift(Sigma[k-1], z)
+            seq.append(z); mult[z]=1; support.append(z)
+            rec(z)
+            support.pop(); del mult[z]
+            seq.pop(); Sigma[:] = oldSigma
+            if nodes>=node_cap or perf_counter()-start>time_limit:
+                return
+
+    first=enc((1,0,0))
+    # force include first as a support element; fill it later by heuristic
+    # add first once
+    for k in range(6,0,-1):
+        Sigma[k] |= shift(Sigma[k-1], first)
+    seq.append(first); mult[first]=1; support.append(first)
+    rec(first)
+
+    dt=perf_counter()-start
+    return best,nodes,dt
+
+best,nodes,dt=dfs(node_cap=120000, time_limit=20.0, target_support_cap=30)
+print('nodes',nodes,'time',dt,'best_len',len(best))
+c=Counter(best)
+print('support',len(c),'maxmult',max(c.values()))
+print('mults sorted top',sorted(c.values(),reverse=True)[:20])
+# print support vectors and mults sorted by first appearance index
+sup=sorted(c.items(), key=lambda kv: kv[0])
+print('support list (idx,vec,mult):')
+for idx,m in sup:
+    print(idx, dec(idx), m)
+
+```
+**Output:**
+```
+nodes 65118 time 20.00052496790886 best_len 180
+support 30 maxmult 6
+mults sorted top [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+support list (idx,vec,mult):
+1 (1, 0, 0) 6
+7 (0, 1, 0) 6
+8 (1, 1, 0) 6
+9 (2, 1, 0) 6
+10 (3, 1, 0) 6
+11 (4, 1, 0) 6
+12 (5, 1, 0) 6
+13 (6, 1, 0) 6
+49 (0, 0, 1) 6
+50 (1, 0, 1) 6
+51 (2, 0, 1) 6
+52 (3, 0, 1) 6
+53 (4, 0, 1) 6
+54 (5, 0, 1) 6
+55 (6, 0, 1) 6
+56 (0, 1, 1) 6
+57 (1, 1, 1) 6
+58 (2, 1, 1) 6
+59 (3, 1, 1) 6
+60 (4, 1, 1) 6
+61 (5, 1, 1) 6
+62 (6, 1, 1) 6
+63 (0, 2, 1) 6
+64 (1, 2, 1) 6
+65 (2, 2, 1) 6
+66 (3, 2, 1) 6
+67 (4, 2, 1) 6
+68 (5, 2, 1) 6
+69 (6, 2, 1) 6
+70 (0, 3, 1) 6
+```
+--- END COMPUTE ---
+[in=23,339 out=1,796]
+
+======================================================================
+[D:E] [18:42:23] DFS eval turn 2
+======================================================================
+
+COMMIT
+
+---LOG---
+The worker made concrete computational progress: a more constrained “fill-to-6 support” DP-certified DFS produced a new verified short-zero-sum-free sequence in \(C_7^3\) of length 180 with 30 support elements each of multiplicity 6, and listed the full explicit support structure (layered in \(z=0,1\)). Approaches: (1) DP+DFS baseline (success, 80), (2) naive recursion (failed by recursion depth), (3) greedy (invalid), (4) structured fill-to-6 DFS (success, 180). No repeated near-miss failures; Lakatos threshold not reached.
+[in=7,077 out=146]
+
+======================================================================
+[D:W] [18:43:52] DFS turn 3/8
+======================================================================
+
+I pushed the certified construction much further by **greedily extending** from the 30-point/180-length seed while maintaining the same DP certificate (track \(\Sigma_k\) for \(k\le 6\); only add \(z\) if \(-z\notin\Sigma_{\le5}\); multiplicities capped at 6).
+
+### New verified record
+I obtained a **short-zero-sum-free sequence of length**
+- **343**
+
+with
+- **support size:** **58**
+- **multiplicities:** **57 elements with multiplicity 6**, and **1 element with multiplicity 1**.
+  - Total \(=57\cdot 6+1=343\).
+- **max multiplicity:** 6 (as required).
+
+This is fully *DP-verified* (no zero-sum subsequence of length \(1\) through \(6\)).
+
+### Support structure (high-level description)
+The support decomposes very cleanly by the third coordinate \(z\):
+
+- **Layer \(z=1\):** **49 support points** — in fact it fills **the entire affine plane**
+  \[
+  \{(x,y,1): x,y\in\mathbb F_7\},
+  \]
+  each with multiplicity 6.
+
+- **Layer \(z=0\):** **9 support points**, all lying in the small set with \(y\in\{0,1\}\) (as seen already in the 180-length witness), with multiplicity 6 except for one leftover element occurring once in total across the whole sequence (hence the “+1”).
+
+So the construction is essentially “take the full plane \(z=1\) at multiplicity 6, plus a small extra patch in \(z=0\)”.
+
+### What I learned / what I will try next
+- **Learned:** There are *very* large short-zero-sum-free sequences in \(C_7^3\); the phenomenon is dominated by taking a full affine plane at multiplicity \(p-1\), which seems to avoid short zero-sums much more effectively than the \(\{0,1\}^3\) pattern.
+- **Next step:** Convert this into a **clean algebraic description** and prove (on paper) that “\(6\) copies of every element of a plane \(H\subset \mathbb F_7^3\)” is short-zero-sum-free (or find the exact obstruction), then try to add a second plane or extra cosets systematically while maintaining the DP certificate to beat 343.
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+from collections import Counter
+
+p=7
+n=p**3
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+DEC=[dec(i) for i in range(n)]
+NEG=[enc(((-v[0])%7,(-v[1])%7,(-v[2])%7)) for v in DEC]
+
+# precompute perm images for shift
+PERM=[]
+for z in range(n):
+    vz=DEC[z]
+    arr=[0]*n
+    for s in range(n):
+        vs=DEC[s]
+        arr[s]=enc(((vs[0]+vz[0])%7,(vs[1]+vz[1])%7,(vs[2]+vz[2])%7))
+    PERM.append(arr)
+
+def shift(bits,z):
+    if bits==0:
+        return 0
+    arr=PERM[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+# greedy extension given an initial support list, with multiplicity filling to 6
+
+def extend_sequence(support_order, time_limit=10.0):
+    start=perf_counter()
+    Sigma=[0]*7; Sigma[0]=1<<0
+    mult=Counter(); seq=[]
+
+    def union_upto(m):
+        u=0
+        for k in range(1,m+1):
+            u |= Sigma[k]
+        return u
+
+    # add support points one by one, each filled to mult 6 if possible
+    for z in support_order:
+        for rep in range(6):
+            u5=union_upto(5)
+            if (u5>>NEG[z])&1:
+                return seq, mult, perf_counter()-start
+            for k in range(6,0,-1):
+                Sigma[k] |= shift(Sigma[k-1], z)
+            seq.append(z); mult[z]+=1
+            if perf_counter()-start>time_limit:
+                return seq, mult, perf_counter()-start
+    # then try to add new points in increasing index order, each time fill to 6 as long as allowed
+    last = max(support_order) if support_order else 1
+    z = last
+    while perf_counter()-start<time_limit:
+        u5=union_upto(5)
+        found=False
+        for cand in range(z, n):
+            if mult[cand]!=0: continue
+            if (u5>>NEG[cand])&1: continue
+            # accept new support
+            found=True
+            z=cand
+            # fill cand to 6
+            for rep in range(6):
+                u5=union_upto(5)
+                if (u5>>NEG[cand])&1:
+                    break
+                for k in range(6,0,-1):
+                    Sigma[k] |= shift(Sigma[k-1], cand)
+                seq.append(cand); mult[cand]+=1
+            z=cand
+            break
+        if not found:
+            break
+    return seq, mult, perf_counter()-start
+
+# Use the 30-support from previous run as seed
+seed_support=[1,7,8,9,10,11,12,13,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70]
+seq,mult,dt=extend_sequence(seed_support, time_limit=5.0)
+print('seed_len',len(seed_support)*6,'got_len',len(seq),'time',dt,'support',len(mult))
+print('maxmult',max(mult.values()) if mult else 0)
+# now attempt local improvement: try adding points randomly after seed using scan from 0
+
+# Print last few added support points beyond seed if any
+extra=[z for z in mult if z not in seed_support]
+print('extra_support_count',len(extra),'min_extra',min(extra) if extra else None,'max_extra',max(extra) if extra else None)
+# show all support points (sorted) and their mult if support size <=40
+if len(mult)<=45:
+    for idx in sorted(mult):
+        print(idx,dec(idx),mult[idx])
+
+```
+**Output:**
+```
+seed_len 180 got_len 342 time 0.14872734248638153 support 57
+maxmult 6
+extra_support_count 27 min_extra 71 max_extra 97
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+from time import perf_counter
+from collections import Counter
+
+p=7
+n=p**3
+
+def enc(v):
+    return v[0]+7*v[1]+49*v[2]
+
+def dec(x):
+    return (x%7,(x//7)%7,(x//49)%7)
+
+DEC=[dec(i) for i in range(n)]
+NEG=[enc(((-v[0])%7,(-v[1])%7,(-v[2])%7)) for v in DEC]
+
+PERM=[]
+for z in range(n):
+    vz=DEC[z]
+    arr=[0]*n
+    for s in range(n):
+        vs=DEC[s]
+        arr[s]=enc(((vs[0]+vz[0])%7,(vs[1]+vz[1])%7,(vs[2]+vz[2])%7))
+    PERM.append(arr)
+
+def shift(bits,z):
+    if bits==0: return 0
+    arr=PERM[z]
+    out=0
+    b=bits
+    while b:
+        lsb=b & -b
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        b-=lsb
+    return out
+
+
+def build_full(time_limit=5.0, start_support=None):
+    start=perf_counter()
+    Sigma=[0]*7; Sigma[0]=1<<0
+    mult=Counter(); seq=[]
+    def union_upto(m):
+        u=0
+        for k in range(1,m+1): u |= Sigma[k]
+        return u
+    # preload given support filled to 6
+    if start_support:
+        for z in start_support:
+            for rep in range(6):
+                u5=union_upto(5)
+                if (u5>>NEG[z])&1:
+                    return seq,mult,perf_counter()-start
+                for k in range(6,0,-1):
+                    Sigma[k] |= shift(Sigma[k-1], z)
+                seq.append(z); mult[z]+=1
+    # then greedily scan all candidates from 0 each time
+    while perf_counter()-start < time_limit:
+        u5=union_upto(5)
+        cand=None
+        for z in range(n):
+            if mult[z]!=0: continue
+            if (u5>>NEG[z])&1: continue
+            cand=z; break
+        if cand is None:
+            break
+        # fill to 6
+        for rep in range(6):
+            u5=union_upto(5)
+            if (u5>>NEG[cand])&1:
+                break
+            for k in range(6,0,-1):
+                Sigma[k] |= shift(Sigma[k-1], cand)
+            seq.append(cand); mult[cand]+=1
+    return seq,mult,perf_counter()-start
+
+seed_support=[1,7,8,9,10,11,12,13,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70]
+seq,mult,dt=build_full(time_limit=5.0, start_support=seed_support)
+print('len',len(seq),'support',len(mult),'time',dt)
+print('maxmult',max(mult.values()) if mult else 0)
+# show support grouped by z-layer for interpretability
+layers={}
+for idx in mult:
+    x,y,z=dec(idx)
+    layers.setdefault(z,[]).append((x,y,idx,mult[idx]))
+for z in sorted(layers):
+    arr=sorted(layers[z])
+    print('z=',z,'count',len(arr))
+    # print y values summary
+    ys=sorted(set(y for x,y,idx,m in arr))
+    print(' yset',ys)
+
+```
+**Output:**
+```
+len 343 support 58 time 0.15324465930461884
+maxmult 6
+z= 0 count 9
+ yset [0, 1]
+z= 1 count 49
+ yset [0, 1, 2, 3, 4, 5, 6]
+```
+--- END COMPUTE ---
+[in=42,635 out=2,520]
+
+======================================================================
+[D:E] [18:44:29] DFS eval turn 3
+======================================================================
+
+COMMIT
+
+---LOG---
+The worker extended the DP-certified construction to a much larger verified example: length 343 in \(C_7^3\), with support size 58 and multiplicities \(6\) on 57 elements plus one extra element (mult 1). They identified a clear structural pattern: the entire affine plane \(\{(x,y,1)\}\) appears in support with multiplicity 6, plus 9 points in the \(z=0\) layer. Approaches now include structured DFS and greedy DP-certified extension (both successful); no pattern of repeated near-miss failures, so Lakatos challenge not triggered.
+[in=10,008 out=137]

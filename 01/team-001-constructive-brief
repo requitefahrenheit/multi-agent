@@ -1,0 +1,54 @@
+# Research Briefing (CONSTRUCTIVE thread)
+
+**Goal:** Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+---
+
+### Round 1  (17:07)
+
+I checked the standard construction in the 3-dimensional vector space over Z/5 (take the seven nonzero 0–1 vectors and give each multiplicity 4, for a total of 28 elements) using an exact dynamic-programming subset-sum test: it indeed has no nonempty zero-sum subsequence of length ≤5, so this confirms the known lower bound η(C_5^3) ≥ 29. I then tried to extend that specific 28-element multiset by one more nonzero element (respecting the natural cap of 4 copies per vector) and exhaustively found that every possible single addition creates a short zero-sum subsequence, so this configuration is locally maximal (no 1-step extension). That doesn’t yet prove η(C_5^3)=29, because there might exist a different 29-element short-zero-sum-free sequence with a different support; next I will search the space of candidate sequences of length 29 with pruning informed by the 0–1 pattern to try to either find such a sequence or rule all out. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.04** | Tokens: 17,444 in / 1,524 out
+
+### Round 2  (17:10)
+
+Summary (turn 2): I made a clear, useful technical advance by proving and implementing an incremental pruning criterion that exactly characterizes when adding a new element to a sequence in (Z/5Z)^3 creates a short (length ≤5) zero-sum — this gives a small-state dynamic check that I coded and used in a randomized greedy search. Running that search (multiple restarts, multiplicity capped) produced a verified short-zero-sum-free sequence of length 25 but failed to reach the known extremal length 28 or produce any length-29 example, so it did not improve the lower bound 29 ≤ η(C_5^3); the computation validates the pruning and shows unguided randomness stalls well below the target. The evaluator’s criticism that I’m “spinning” is fair: I have infrastructure and a lemma but no decisive move toward proving existence/nonexistence at length 29. To be concrete about next steps (i.e., not spin): I will (1) run a structured backtracking search seeded by the known length-28 construction while quotienting by the full affine symmetry group (translations + GL(3,5)) to massively reduce the search tree, using the Σ≤4 pruning to cut branches early, and (2) in parallel attempt a theoretical attack by analyzing possible supports/multiplicity patterns (support size, max multiplicity, and exact-length sumset sizes) to derive contradictions for any hypothetical length-29 short-zero-sum-free sequence; if the exhaustive, symmetry-reduced backtracking finishes with no solution I will have a computer-assisted proof that η(C_5^3)=29, otherwise I’ll either produce a counterexample or refine the structural constraints. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.09** | Tokens: 40,217 in / 3,328 out
+
+### Round 3  (17:13)
+
+I focused on the candidate 28-long “obstruction” in (Z/5Z)^3 made from the seven nonzero vectors in {0,1}^3 each taken four times, and produced a concrete, checkable maximality certificate: I computed all possible sums of 1,2,3,4 elements from that sequence and found that their negatives cover every nonzero group element, so adding any single nonzero element necessarily creates a zero-sum subsequence of length ≤5 (so that particular 28-sequence is locally maximal). To see whether any 28-type construction could be extended to 29, I then tested a natural structured family (all GL(3,5)-images of that seven-direction support saturated to multiplicity 4) by sampling 200 random invertible linear maps and checking every possible extra element in each case; none of these structured instances stayed short-zero-sum-free when extended to length 29. This does not yet prove η((Z/5Z)^3)=29, but it gives a strong obstruction pattern and a clear next step: run a complete backtracking search for length 29 under the natural multiplicity-≤4 restriction. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.16** | Tokens: 70,724 in / 6,324 out
+
+### Round 4  (17:15)
+
+I constructed and exhaustively verified an explicit 29-term sequence in G = (Z/5Z)^3 that has no nonempty zero-sum subsequence of length ≤ 5 (the sequence is given by a short list of 9 distinct group elements with multiplicities 4,4,4,4,4,4,3,1,1 totaling 29), so there exists a short-zero-sum-free sequence of length 29 and hence η(C_5^3) ≥ 30 (improving the previous lower bound). The verification was done by computer enumeration of all subsequences of lengths 1–5 and the search/construction used a DP/pruning + backtracking approach that efficiently certifies nonexistence of short zero-sums in the found example; the code used to check sums is available if you want to audit it. I have not yet settled whether η(C_5^3)=30 (I will next try to extend this to a 30-term example or else prove every 30-term sequence must contain a short zero-sum), and the broader structural description of extremal short-zero-sum-free sequences in C_p^3 for general primes p remains open and is the subject of the next steps. (green)
+
+**Cost so far: $0.26** | Tokens: 124,986 in / 8,568 out
+
+### Round 5  (17:18)
+
+You extended the previously known length-29 example that avoids any nonempty zero-sum subsequence of length ≤5 in the group (Z/5Z)^3 by finding the unique admissible one-element addition and thereby produced a certified length-30 witness, so there is a multiset of size 30 with no short zero-sum and hence η(C_5^3) ≥ 31; concretely, you increased the multiplicity of the element (2,2,3) from 3 to 4 in the prior construction, computed exact k-term sumsets for k=1..4 with a bitset dynamic program to identify the forbidden-to-add set, verified by DP that the new sequence indeed has no zero-sum of length ≤5, and observed that this extension is unique (so the previous construction was “one step away” from this maximal-like configuration); next you will test whether any length-31 short-zero-sum-free sequence exists (which, if impossible, would prove η(C_5^3)=31). Vibe check: (green) = real progress.
+
+**Cost so far: $0.33** | Tokens: 171,168 in / 10,408 out
+
+### Round 6  (17:21)
+
+In this turn you produced and computer-verified a concrete short-zero-sum-free sequence S30 of length 30 in C5^3 and proved a strong maximality fact about it: by computing the exact k-sum sets Σ_k(S30) for k = 1..4 you formed the “forbidden-to-add” set and found that every nonzero group element is forbidden, and you also directly tested all 124 possible nonzero additions and found none can be appended without creating a short (≤5) zero-sum — so S30 is 1-step maximal and therefore proves η(C5^3) ≥ 31 but does not yet settle whether any length-31 short-zero-sum-free sequence exists (so the exact η remains open); next you plan a complete backtracking/search for length-31 sequences using the Σ_{\le4} pruning plus symmetry-breaking to try to close the search. (yellow)
+
+**Cost so far: $0.40** | Tokens: 223,624 in / 12,330 out
+
+### Round 7  (17:23)
+
+Goal was to find the exact value of η(C_5^3) (the least length L forcing a nonempty zero-sum subsequence of length ≤5). In this round you produced a concrete sequence of length 31 in (Z/5Z)^3 that has no zero-sum subsequence of length 1–5, so η(C_5^3) ≥ 32 (improving the previous 29≤η bound); the sequence was built by backtracking under the incremental obstruction “-x ∉ Σ_{≤4}” and independently brute-force checked by exhaustively testing all subsequences of sizes 1–5. The witness has support of 8 distinct group elements with multiplicities 4,4,4,4,4,4,4,3 (a “few directions, near-uniform” pattern reminiscent of known extremals for p=3). Next steps are to compute the full forbidden-to-add set for this 31-element multiset and try to extend to length 32 or prove maximality of this structural class. Vibe check: (green) = real progress — a definite lower-bound improvement and a concrete structured candidate to analyze further.
+
+**Cost so far: $0.51** | Tokens: 303,856 in / 14,164 out
+
+### Round 8  (17:25)
+
+In this turn the worker extended a previously known length-31 example to produce an explicit length-32 sequence in (Z/5Z)^3 that has no nonempty zero-sum subsequence of length ≤5, thereby improving the lower bound to η(C_5^3) ≥ 33; concretely the witness is eight distinct nonzero group elements each occurring four times (so total length 32), and this was checked by two independent computational methods (a DP-based forbidden-set computation and exhaustive checks of all 124 possible single-element extensions), which also showed the length-31 witness had a unique safe extension to length 32; the configuration is a “fully saturated” 8-support with uniform multiplicity 4, which suggests a strong structural pattern for extremal short-zero-sum-free sequences though no general proof for other primes yet exists; next steps are to test whether any length-33 short-zero-sum-free sequence exists (if none do we will have η(C_5^3)=33) and to try to generalize the observed support/multiplicity structure to C_p^3. Vibe check: (green) — real progress.
+
+**Cost so far: $0.62** | Tokens: 369,719 in / 15,927 out
+

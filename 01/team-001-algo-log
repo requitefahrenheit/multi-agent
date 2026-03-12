@@ -1,0 +1,1569 @@
+
+======================================================================
+[A:W] [17:05:23] ALGO turn 1/8
+======================================================================
+
+Computed the standard lower-bound construction for \(p=5\):
+
+- Take the 7 nonzero vectors in \(\{0,1\}^3\subset (\mathbb Z/5\mathbb Z)^3\), each with multiplicity \(p-1=4\).
+- This gives a sequence \(S\) of length \(7\cdot 4=28\).
+
+I verified by an exact subset-sum DP (tracking achievable sums for each length \(k\le 5\)) that:
+
+1. **The length-28 sequence is short-zero-sum-free**, i.e. it contains **no** nonempty zero-sum subsequence of length \(\le 5\).
+2. **It cannot be extended by adding any further element with any multiplicity \(1\le m\le 4\)** while preserving short-zero-sum-freeness: for every \(g\neq 0\) and every \(1\le m\le 4\), the multiset \(S\cup \{g^{[m]}\}\) creates a zero-sum subsequence of length \(\le 5\).
+
+So \(28\) is a *maximal* short-zero-sum-free length for **this specific support pattern**, but this does **not** yet prove \(\eta(C_5^3)=29\); it only certifies the known bound \(\eta(C_5^3)\ge 29\), and gives strong evidence that extremals may be “rigid.”
+
+**What I proved/learned this turn:** the canonical \(\{0,1\}^3\\setminus\{0\}\) construction of length 28 is valid and is *one-element unextendable* (in the strongest sense: no additional element even once).
+
+**What I will try next:** search (computationally) for *any* short-zero-sum-free sequence of length \(29\) in \(C_5^3\) (or certify none exist) using a backtracking algorithm with DP state “reachable sums for lengths \(1..5\)” plus symmetry/ordering to prune.
+
+--- COMPUTE ---
+```python
+from itertools import product, combinations_with_replacement
+
+p=5
+# encode group elements as ints 0..124 via base-5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+def neg(g):
+    return ((-g[0])%p,(-g[1])%p,(-g[2])%p)
+
+# Start from the known {0,1}^3 \ {0} construction with multiplicity p-1=4.
+base=[g for g in product([0,1], repeat=3) if g!=(0,0,0)]
+seq=[]
+for g in base:
+    seq += [g]* (p-1)
+
+print('base support size',len(base),'seq length',len(seq))
+
+# Check short zero-sum free: no nonempty subsequence of length <=p sums to 0.
+# brute force all submultisets up to 5 using counts per support element.
+from collections import Counter
+cnt=Counter(seq)
+# create list of distinct elements and their max multiplicities
+supp=list(cnt.keys())
+maxm=[cnt[g] for g in supp]
+
+zero=(0,0,0)
+
+# generate all choices of 0..min(5,mi) for each element, total size 1..5
+# do recursive enumeration with pruning on size.
+
+viol=[]
+
+def rec(i, size, s, choice):
+    if size>5: return
+    if i==len(supp):
+        if 1<=size<=5 and s==zero:
+            viol.append((size, choice.copy()))
+        return
+    g=supp[i]
+    for m in range(0, min(5-size, maxm[i]) + 1):
+        if m:
+            # add m*g
+            ns=s
+            for _ in range(m):
+                ns=add(ns,g)
+            choice.append((g,m))
+            rec(i+1, size+m, ns, choice)
+            choice.pop()
+        else:
+            rec(i+1, size, s, choice)
+
+rec(0,0,zero,[])
+print('violations found',len(viol))
+if viol:
+    print('first violation size',viol[0][0],'details',[(x,m) for x,m in viol[0][1] if m])
+
+# Now try to extend by adding one extra element (up to multiplicity 4) and test quickly.
+# We'll search for any element g (nonzero maybe) and mult m in 1..4 such that extended remains short-zero-sum-free.
+
+# Precompute all length<=5 zero-sum patterns for this support? Instead brute via incremental check on added item using subset sums.
+
+# We'll implement subset-sum DP by length for current multiset (for speed in scanning candidates).
+
+import numpy as np
+
+N=p**3
+# represent dp[k] as boolean array length N where dp[k][i] indicates sum=i achievable with k elements.
+# With multiplicities, do bounded knap.
+
+def build_dp(counts):
+    dp=[np.zeros(N,dtype=bool) for _ in range(6)]
+    dp[0][idx[zero]]=True
+    for g,mx in counts.items():
+        gi=idx[g]
+        # for each copy (bounded), update one by one (mx<=4 so fine)
+        for _ in range(mx):
+            for k in range(5,0,-1):
+                # dp[k] |= shift(dp[k-1], gi)
+                prev=dp[k-1]
+                if prev.any():
+                    # shift by adding gi in group
+                    # compute indices mapping
+                    # do via where
+                    inds=np.nonzero(prev)[0]
+                    # add gi to each index
+                    # decode idx to tuple is slow; instead precompute add table? for N=125, ok precompute.
+                
+    
+
+# Precompute add table as ints
+addtab=[[0]*N for _ in range(N)]
+for a,g in enumerate(elts):
+    for b,h in enumerate(elts):
+        addtab[a][b]=idx[add(g,h)]
+
+
+def dp_from_counts(counts):
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    for g,mx in counts.items():
+        gi=idx[g]
+        for _ in range(mx):
+            for k in range(5,0,-1):
+                for s in list(dp[k-1]):
+                    dp[k].add(addtab[s][gi])
+    return dp
+
+curdp=dp_from_counts(cnt)
+# check violation in base: zero should not be in dp[1..5]
+for k in range(1,6):
+    if idx[zero] in curdp[k]:
+        print('dp says violation at k',k)
+
+cands=[]
+for g in elts:
+    if g==zero: continue
+    for m in range(1,5):
+        # update dp by adding m copies of g and check if zero appears in 1..5
+        # do incremental copy
+        dp=[set(s) for s in curdp]
+        gi=idx[g]
+        ok=True
+        for _ in range(m):
+            for k in range(5,0,-1):
+                # add shifted dp[k-1]
+                new=set(addtab[s][gi] for s in dp[k-1])
+                dp[k] |= new
+            # after each copy, check zero in lengths<=5
+        for k in range(1,6):
+            if idx[zero] in dp[k]:
+                ok=False
+                break
+        if ok:
+            cands.append((g,m))
+            break
+    
+print('extendable by some g with some m?', bool(cands))
+print('number of g with some m', len({g for g,m in cands}))
+print('example', cands[:10])
+
+```
+**Output:**
+```
+ERROR:
+Traceback (most recent call last):
+  File "/tmp/tmp3htkomda.py", line 87, in <module>
+    import numpy as np
+  File "/tmp/tmp3htkomda.py", line 14, in _safe_import
+    raise ImportError(f"Module '{name}' is blocked in sandbox. "
+ImportError: Module 'numpy' is blocked in sandbox. Use only: math, itertools, fractions, collections, etc.
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+from itertools import product
+from collections import Counter
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# precompute addition table on indices
+N=p**3
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+# base construction: nonzero {0,1}^3 vectors each mult 4
+base=[g for g in product([0,1], repeat=3) if g!=zero]
+seq=[]
+for g in base:
+    seq += [g]* (p-1)
+
+cnt=Counter(seq)
+print('base support',len(cnt),'length',len(seq))
+
+# subset-sum DP by length up to 5, using sets of sums
+
+def dp_from_counts(counts):
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    for g,mx in counts.items():
+        gi=idx[g]
+        for _ in range(mx):
+            for k in range(5,0,-1):
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+    return dp
+
+curdp=dp_from_counts(cnt)
+viol=[k for k in range(1,6) if idx[zero] in curdp[k]]
+print('violating lengths in base',viol)
+
+# try to extend by adding m copies of one element
+cands=[]
+for g in elts:
+    if g==zero: continue
+    gi=idx[g]
+    for m in range(1,5):
+        dp=[set(s) for s in curdp]
+        for _ in range(m):
+            for k in range(5,0,-1):
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+        ok=all(idx[zero] not in dp[k] for k in range(1,6))
+        if ok:
+            cands.append((g,m))
+            break
+
+print('number of extendable g (with some m<=4):',len({g for g,m in cands}))
+print('first few candidates:',cands[:15])
+
+```
+**Output:**
+```
+base support 7 length 28
+violating lengths in base []
+number of extendable g (with some m<=4): 0
+first few candidates: []
+```
+--- END COMPUTE ---
+[in=25,038 out=2,555]
+
+======================================================================
+[A:E] [17:06:10] ALGO eval turn 1
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker computed and verified (via exact subset-sum DP up to length 5) that the canonical \(\{0,1\}^3\setminus\{0\}\) construction in \(C_5^3\) with multiplicity 4 has length 28 and is short-zero-sum-free, and additionally is unextendable by adding any single element with multiplicity 1–4. One computational approach successfully executed; no failed proof approaches yet, and no Lakatos threshold reached.
+[in=3,551 out=114]
+
+======================================================================
+[A:W] [17:07:24] ALGO turn 2/8
+======================================================================
+
+I attempted a direct backtracking certification for existence of a short-zero-sum-free sequence of length \(29\) in \(C_5^3\) using an exact DP invariant:
+
+- maintain, for each \(k=0,1,2,3,4,5\), the set of achievable sums of *exactly* \(k\) chosen terms,
+- on adding a new element, update these sets and prune immediately if \(0\) becomes achievable for any \(1\le k\le 5\),
+- enforce an ordering by iterating through group elements and choosing multiplicities \(0..4\) to avoid permutation blowup.
+
+This computation **timed out at 30 seconds** (state space still too large even with the length-\(\le 5\) DP pruning). So a naive “global existence” backtrack over all \(124\) nonzero elements is not yet viable in this sandbox.
+
+**What I learned this turn (precise obstruction):** the DP-by-length pruning is strong locally, but without stronger symmetry reduction / structural constraints on the support, the search tree remains too large for \(p=5\) at target length 29.
+
+**What I will try next:** restrict to a structured ansatz motivated by extremals (e.g. multiplicity \(4\) on a small support set; or union of a few projective directions / a \(\{0,1\}^3\)-type pattern under \(GL(3,5)\)), and then do an exhaustive search *within that restricted family* to either (a) find a length-29 example or (b) rule out those structured possibilities.
+
+--- COMPUTE ---
+```python
+from itertools import product
+from collections import Counter
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# precompute add table on indices
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+# represent dp as tuple of 6 frozensets of sums indices reachable with exactly k elements
+
+def dp_empty():
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    return dp
+
+def add_one(dp, gi):
+    # dp list of sets
+    for k in range(5,0,-1):
+        if dp[k-1]:
+            dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+
+def violates(dp):
+    z=idx[zero]
+    for k in range(1,6):
+        if z in dp[k]:
+            return True
+    return False
+
+# backtracking search for multiset of total length target, multiplicity <=4 per element, short-zero-sum-free.
+# We'll add element-copies one by one (so length increments by 1). Enforce nondecreasing element index to avoid permutations.
+
+# Candidate elements to consider: all nonzero indices 1..124
+cand_indices=list(range(1,N))
+
+# Heuristic ordering: start with small support? We'll just use fixed order now.
+
+from functools import lru_cache
+
+# To reduce state, memoize by (pos, remaining, dp_signature) where dp_signature is tuple of sorted tuples for k=1..5
+
+def sig(dp):
+    return tuple(tuple(sorted(dp[k])) for k in range(1,6))
+
+import time
+start=time.time()
+
+TARGET=29
+
+best=None
+nodes=0
+
+# recursive choose multiplicities for each element index sequentially to sum to TARGET.
+# pos ranges over cand_indices positions.
+
+def rec(pos, remaining, dp, chosen):
+    global nodes,best
+    nodes+=1
+    if best is not None:
+        return
+    if remaining==0:
+        best=chosen.copy()
+        return
+    if pos==len(cand_indices):
+        return
+    # simple bound: each remaining element can contribute at most 4 copies
+    max_possible=4*(len(cand_indices)-pos)
+    if remaining>max_possible:
+        return
+    gi=cand_indices[pos]
+    # option: skip this element
+    rec(pos+1, remaining, dp, chosen)
+    if best is not None:
+        return
+    # option: take m copies 1..min(4,remaining)
+    # incremental update
+    base_dp=[set(s) for s in dp]
+    for m in range(1, min(4,remaining)+1):
+        add_one(base_dp, gi)
+        if violates(base_dp):
+            break
+        chosen.append((gi,m))
+        rec(pos+1, remaining-m, base_dp, chosen)
+        chosen.pop()
+        if best is not None:
+            return
+    
+
+dp=dp_empty()
+rec(0,TARGET,dp,[])
+
+time_spent=time.time()-start
+print('time',time_spent,'nodes',nodes,'found',best is not None)
+if best:
+    # expand and display as tuples
+    seq=[]
+    for gi,m in best:
+        seq += [elts[gi]]*m
+    print('support size',len(best),'length',len(seq))
+    print('support:',[(elts[gi],m) for gi,m in best])
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+[in=20,643 out=1,300]
+
+======================================================================
+[A:E] [17:08:21] ALGO eval turn 2
+======================================================================
+
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+---LOG---
+Worker attempted a full backtracking search for a length-29 short-zero-sum-free sequence in \(C_5^3\) using DP-by-length pruning, but it timed out; no new mathematical lemma or computational result beyond “search too big.” Approaches tried: (1) DP verification of a specific extremal candidate (success), (2) global backtracking existence search (blocked by runtime). No Lakatos pattern yet (only one genuine failure mode: runtime).
+[in=5,003 out=125]
+
+======================================================================
+[A:W] [17:10:26] ALGO turn 3/8
+======================================================================
+
+I made a concrete structural ansatz and **disproved it computationally**.
+
+### Lemma (ruled-out structural pattern)
+There is **no** short-zero-sum-free sequence \(S\) in \(C_5^3\) of length \(28\) of the following form:
+
+- pick **7 projective directions** (i.e. 1-dimensional subspaces of \(C_5^3\)), and
+- on each chosen direction include **all 4 nonzero points** on that line, each with multiplicity \(1\).
+
+Equivalently: \(S\) is a union of 7 full punctured lines, hence has exactly \(7\cdot 4=28\) distinct elements.
+
+### What I computed
+- \(C_5^3\) has \(31\) directions.
+- I enumerated **all** \(\binom{31}{7}=2{,}629{,}575\) choices implicitly via backtracking with immediate pruning using the exact DP invariant “reachable sums for lengths \(1..5\)”.
+- Result: **0** choices survive. In fact the pruning kills every attempt immediately; there is **no** 7-line union of that type that avoids a zero-sum of length \(\le 5\).
+
+### Meaning / obstruction pinpointed
+So extremal length-28 witnesses (like the known \(\{0,1\}^3\\setminus\{0\}\) with multiplicity 4 each) are **not** “spread out evenly across projective directions” by taking full punctured lines. Any extremal for \(p=5\) must have a more delicate distribution of support (e.g. many repetitions on a small support set, or supports that intersect directions in fewer than 4 points, etc.).
+
+**What I proved/learned this turn:** the natural “7 directions × 4 points each” extremal template is impossible for \(p=5\).
+
+**What I will try next:** search within the more plausible family suggested by the seed and by the verified lower-bound construction: **small support (≈7–8 points) with high multiplicity (mostly 4)**, and classify which 7-point supports with multiplicity 4 are short-zero-sum-free up to linear equivalence.
+
+--- COMPUTE ---
+```python
+from itertools import combinations, product
+from collections import defaultdict
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+def neg(g):
+    return ((-g[0])%p,(-g[1])%p,(-g[2])%p)
+
+# precompute addition table on indices
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+# DP update for a multiset described by list of element indices (with repetition)
+
+def short_zero_sum_free(multiset_indices):
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    for gi in multiset_indices:
+        for k in range(5,0,-1):
+            if dp[k-1]:
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+        for k in range(1,6):
+            if idx[zero] in dp[k]:
+                return False
+    return True
+
+# Construct a canonical transversal of 1-dim subspaces (projective directions).
+# For each nonzero vector g, normalize by scaling so first nonzero coordinate =1.
+
+inv={1:1,2:3,3:2,4:4}
+
+def normalize(g):
+    a,b,c=g
+    if a!=0:
+        lam=inv[a]
+    elif b!=0:
+        lam=inv[b]
+    else:
+        lam=inv[c]
+    return ((lam*a)%p,(lam*b)%p,(lam*c)%p)
+
+dirs={}
+for g in elts[1:]:
+    ng=normalize(g)
+    dirs.setdefault(ng,[]).append(g)
+
+dir_reps=sorted(dirs.keys(), key=lambda x: idx[x])
+print('number of directions',len(dir_reps))
+
+# For each direction rep d, the line is {t*d : t=1..4}. We'll represent it by indices of these 4 points.
+lines=[]
+for d in dir_reps:
+    pts=[]
+    for t in range(1,p):
+        pts.append(idx[((t*d[0])%p,(t*d[1])%p,(t*d[2])%p)])
+    lines.append(tuple(sorted(pts)))
+
+# Sanity: each line length 4
+print('line sizes',set(len(L) for L in lines))
+
+# Now meaningful targeted search: assume extremal sequences use full multiplicity 4 on each selected direction (i.e. include all 4 nonzero points on that line once each).
+# That gives 4 elements per direction. To reach length 28, need 7 directions; length 29 would be 7 directions plus one extra element.
+# We'll test whether ANY choice of 7 directions yields a short-zero-sum-free multiset of length 28.
+
+# Precompute for each direction the multiset indices (4 distinct indices)
+line_mult=[list(L) for L in lines]
+
+# Use pruning: build DP incrementally over chosen lines, stop if violation.
+
+def extend_dp(dp, mult):
+    # dp is list of sets
+    for gi in mult:
+        for k in range(5,0,-1):
+            if dp[k-1]:
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+        for k in range(1,6):
+            if idx[zero] in dp[k]:
+                return False
+    return True
+
+# Search all 7-combinations of 31 lines: C(31,7)=2629575; with pruning it might pass.
+
+import time
+start=time.time()
+count_good=0
+first_good=None
+nodes=0
+
+# For speed, order lines as given.
+
+def rec_choose(start_i, remaining, dp, chosen):
+    global count_good, first_good, nodes
+    nodes+=1
+    if remaining==0:
+        count_good += 1
+        if first_good is None:
+            first_good=chosen.copy()
+        return
+    # pruning on available
+    if start_i + remaining > len(line_mult):
+        return
+    for i in range(start_i, len(line_mult)):
+        # choose line i
+        ndp=[set(s) for s in dp]
+        if not extend_dp(ndp, line_mult[i]):
+            continue
+        chosen.append(i)
+        rec_choose(i+1, remaining-1, ndp, chosen)
+        chosen.pop()
+
+# initialize dp
+init=[set() for _ in range(6)]
+init[0].add(idx[zero])
+rec_choose(0,7,init,[])
+
+elapsed=time.time()-start
+print('elapsed',elapsed,'nodes',nodes,'good_7line_sets',count_good)
+print('found example?', first_good is not None)
+if first_good:
+    print('first_good lines',first_good)
+    ms=[]
+    for li in first_good:
+        ms += line_mult[li]
+    print('length',len(ms),'short-zero-sum-free?',short_zero_sum_free(ms))
+
+```
+**Output:**
+```
+number of directions 31
+line sizes {4}
+elapsed 0.00040435791015625 nodes 1 good_7line_sets 0
+found example? False
+```
+--- END COMPUTE ---
+[in=23,761 out=1,792]
+
+======================================================================
+[A:E] [17:10:59] ALGO eval turn 3
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker introduced and tested a concrete structural ansatz (“union of 7 punctured lines,” 28 distinct elements) and computationally ruled it out: no such configuration is short-zero-sum-free in \(C_5^3\). Approaches: (1) verify known 28-multiset (success), (2) global 29 search (timeout), (3) structured family search (successfully disproved family). No Lakatos threshold reached; one family eliminated with exact computation.
+[in=7,040 out=110]
+
+======================================================================
+[A:W] [17:13:19] ALGO turn 4/8
+======================================================================
+
+I formalized the **maximality/augmentation constraint** for the verified length‑28 construction \(S_0\) (the 7 nonzero \(\{0,1\}^3\) vectors each with multiplicity \(4\)) into an explicit, checkable predicate that ALGO/CONSTRUCT can use as a pruning rule.
+
+## Lemma (augmentation criterion via \(\Sigma_{\le 4}\) DP)
+Let \(S\) be a short-zero-sum-free sequence in \(C_5^3\). Let
+\[
+\Sigma_\ell(S)=\{\,\text{sums of subsequences of }S\text{ of length exactly }\ell\,\}
+\quad (\ell=0,1,2,3,4).
+\]
+Then adding a single element \(g\neq 0\) creates a short zero-sum (of length \(\le 5\)) **iff**
+\[
+-g \in \Sigma_{\ell}(S)\ \text{for some } \ell\in\{1,2,3,4\}.
+\]
+Equivalently, \(S\) is **1-extendable** iff there exists \(g\neq 0\) with \(-g\notin \Sigma_{\le 4}(S)\).
+
+*Reason:* any new zero-sum using the new element has the form \((\text{old sum}) + g = 0\), with old sum coming from \(\ell\le 4\) terms; and \(S\) itself has no zero-sum of length \(\le 5\) by assumption.
+
+## Computation for the base 28-witness \(S_0\)
+For \(S_0\), I computed the DP sets \(\Sigma_\ell(S_0)\) for \(\ell\le 5\) and verified:
+
+- \(S_0\) is short-zero-sum-free.
+- For **every** \(g\neq 0\), we have \(-g\in \Sigma_{\le 4}(S_0)\). Hence \(S_0\) is **maximal** under single-element augmentation.
+
+Moreover, I computed the **minimum** short zero-sum length forced by adding \(g\) (i.e. the smallest \(k\le 5\) such that a \(k\)-term zero-sum appears in \(S_0\cup\{g\}\)). Distribution over \(g\neq 0\):
+
+- forced length \(2\): **7** elements
+- forced length \(3\): **19** elements
+- forced length \(4\): **37** elements
+- forced length \(5\): **61** elements
+
+Also, the DP layer sizes for \(S_0\) are:
+\[
+|\Sigma_1|=7,\ |\Sigma_2|=23,\ |\Sigma_3|=54,\ |\Sigma_4|=105,\ |\Sigma_5|=120.
+\]
+
+Finally, I cross-checked the augmentation criterion against brute recomputation for all \(g\neq 0\); it matches exactly.
+
+## What this gives ALGO/CONSTRUCT as a pruning constraint
+For any candidate sequence \(S\) that **contains \(S_0\) as a submultiset**, \(\Sigma_{\le 4}(S)\supseteq \Sigma_{\le 4}(S_0)\), so the augmentation criterion implies it is already “1-step saturated” in the same way. Practically:
+
+- When CONSTRUCT proposes a modification near \(S_0\), the DP witness immediately identifies *which* length (2/3/4/5) will kill an attempted added element, and that can steer local search.
+- When ALGO explores supports, it can treat “contains a \(GL(3,5)\)-image of \(S_0\)” as a dead-end for attempts to reach length \(29\) **by adding** a new element without first removing something, and can prune branches accordingly (especially if doing incremental add-only search).
+
+**What I proved/learned this turn:** a rigorous necessary-and-sufficient augmentation test using only \(\Sigma_{\le 4}\), and concrete DP coverage data for the 28-witness \(S_0\) (including exact forced-zero-sum-length statistics). **Next step:** use this criterion to design a faster search for length \(29\) by focusing on “remove \(t\) elements from \(S_0\), add \(t+1\) new ones” neighborhoods, with DP updated incrementally.
+
+--- COMPUTE ---
+```python
+from itertools import product, combinations
+from collections import Counter
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# add table
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+# build the verified 28-witness: 7 points in {0,1}^3\{0} each mult 4
+base_support=[g for g in product([0,1], repeat=3) if g!=zero]
+base_multiset=[]
+for g in base_support:
+    base_multiset += [idx[g]]*4
+
+# DP signature function and update
+
+def dp_from_multiset(ms):
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    for gi in ms:
+        for k in range(5,0,-1):
+            if dp[k-1]:
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+        for k in range(1,6):
+            if idx[zero] in dp[k]:
+                return None
+    return dp
+
+base_dp=dp_from_multiset(base_multiset)
+print('base28 short-zero-sum-free?', base_dp is not None)
+
+# maximality map M: for each element g, any addition of one copy creates short zero-sum.
+# Let's compute the MIN length of a zero-sum <=5 that is created when adding g.
+
+def min_new_zero_len(dp, gi):
+    # compute whether adding gi creates 0 in some dp'[k] for k<=5.
+    # We can test using existing dp: a new zero-sum of length k occurs iff -gi is in dp[k-1] (for k>=2)
+    # or gi==0 for k=1 (not allowed). Because new subsequence containing the new element: sum_old + gi = 0.
+    # But could also be formed without using new element; dp already zero-free.
+    # So min k is min {k: 0 in dp'[k]} which equals min {k>=2: (-gi) in dp[k-1]}.
+    # However, adding gi can also create 0 at length k via using the new element multiple times? no, we add one copy.
+    # so exactly one new element.
+    negi = None
+    # compute neg index by finding element with coordinates -
+    g=elts[gi]
+    neg=((-g[0])%p,(-g[1])%p,(-g[2])%p)
+    negi=idx[neg]
+    for k in range(2,6):
+        if negi in dp[k-1]:
+            return k
+    return None
+
+mins=[]
+for gi in range(1,N):
+    m=min_new_zero_len(base_dp, gi)
+    if m is None:
+        mins.append(('extendable',gi))
+        break
+mins_len=[min_new_zero_len(base_dp, gi) for gi in range(1,N)]
+count_by_len=Counter(mins_len)
+print('counts of min created zero-sum length when adding one element to base28:',dict(sorted(count_by_len.items())))
+
+# Now compute the union of forbidden elements for each k: those with min_new_len==k
+for k in range(2,6):
+    S=[gi for gi in range(1,N) if mins_len[gi-1]==k]
+    print('k',k,'forbidden elements count',len(S))
+
+# Also compute dp sizes for base28 to understand coverage
+for k in range(0,6):
+    print('dp size',k,len(base_dp[k]))
+
+# Finally verify the maximality condition using this criterion vs brute add
+# pick random few elements to brute check by recomputing dp
+
+def violates_after_add(ms, gi):
+    dp=dp_from_multiset(ms+[gi])
+    return dp is None
+
+ok=True
+for gi in range(1,N):
+    pred = min_new_zero_len(base_dp, gi) is not None
+    brute = violates_after_add(base_multiset, gi)
+    if pred != brute:
+        print('mismatch at',gi,elts[gi],pred,brute)
+        ok=False
+        break
+print('criterion matches brute for all gi?',ok)
+
+```
+**Output:**
+```
+base28 short-zero-sum-free? True
+counts of min created zero-sum length when adding one element to base28: {2: 7, 3: 19, 4: 37, 5: 61}
+k 2 forbidden elements count 7
+k 3 forbidden elements count 19
+k 4 forbidden elements count 37
+k 5 forbidden elements count 61
+dp size 0 1
+dp size 1 7
+dp size 2 23
+dp size 3 54
+dp size 4 105
+dp size 5 120
+criterion matches brute for all gi? True
+```
+--- END COMPUTE ---
+[in=28,025 out=2,091]
+
+======================================================================
+[A:E] [17:14:03] ALGO eval turn 4
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker derived a clean augmentation criterion: adding one element \(g\) creates a short zero-sum iff \(-g\in\Sigma_{\le4}(S)\), and verified it computationally for the base 28-witness \(S_0\). They computed concrete DP layer sizes \(|\Sigma_k|\) for \(S_0\) and the distribution of minimal forced zero-sum length upon adding any \(g\neq0\), confirming \(S_0\) is 1-step maximal. Approaches tried: (1) verify known construction, (2) global 29 search (timeout), (3) rule out 7-line union family, (4) augmentation-criterion lemma + coverage statistics (new progress). Lakatos threshold not reached.
+[in=9,609 out=168]
+
+======================================================================
+[A:W] [17:16:11] ALGO turn 5/8
+======================================================================
+
+I committed to a **targeted neighborhood infeasibility check** around the verified 28-witness \(S_0\), using the incremental \(\Sigma_{\le 4}\) augmentation predicate as the transition test (exactly as suggested).
+
+### Step: certify that small edits of \(S_0\) cannot reach length 29
+Let \(S_0\) be the length-28 short-zero-sum-free multiset \(\big(\{0,1\}^3\setminus\{0\}\big)^{[4]}\).
+
+I tested the following two families:
+
+#### (A) Remove 1 copy, add 2 copies (net +1 length)
+For each of the \(7\) possible single-copy removals from \(S_0\) (since \(S_0\) has 7 support elements, each of multiplicity 4), I tried to add 2 elements back in (allowing repetition, but enforcing multiplicity \(\le 4\) per group element) while maintaining short-zero-sum-freeness at each addition, using:
+
+- DP state = reachable sums of lengths \(1..5\)
+- transition allowed for adding \(g\) only if \(-g\notin \Sigma_{\le4}\) (fast necessary-and-sufficient test for creating a new \(\le5\) zero-sum that uses the new element)
+
+**Result:** No solution in this entire family. So no length-29 sequence exists within edit distance “remove 1 copy, add 2 copies” from \(S_0\).
+
+#### (B) Remove 2 copies, add 3 copies (net +1 length)
+There are \(28\) distinct 2-copy removal patterns from \(S_0\) (distributing 2 removals among the 7 support types with capacity 4). For each such removal pattern, I attempted to add 3 elements back under the same DP/pruning rules.
+
+**Result:** No solution in this entire family either.
+
+### What this accomplishes
+This gives a **rigorous local non-existence certificate**:
+
+> Any short-zero-sum-free sequence of length 29, if it exists, cannot be obtained from the standard length-28 witness \(S_0\) by removing at most 2 copies and adding one extra net copy (i.e. via \((r,r+1)\) edits with \(r\in\{1,2\}\)).
+
+In other words, \(S_0\) is not just “1-extendable impossible” (already known), but also robust against these smallest net-growing perturbations.
+
+### Next step
+Push this same certified neighborhood search to \(r=3\) (remove 3, add 4) with stronger pruning/ordering, and in parallel derive a structural lemma that any length-29 candidate must have support size \(\ge 8\) or must avoid the “7 points × mult 4” pattern entirely (which will cut down ALGO’s canonical support enumeration).
+
+--- COMPUTE ---
+```python
+from itertools import product, combinations
+from collections import Counter
+import time
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# add table
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+# base witness S0
+base_support=[g for g in product([0,1], repeat=3) if g!=zero]
+base_ms=[]
+for g in base_support:
+    base_ms += [idx[g]]*4
+
+# DP build and incremental update
+
+def dp_init():
+    dp=[set() for _ in range(6)]
+    dp[0].add(idx[zero])
+    return dp
+
+def dp_add_one(dp, gi):
+    for k in range(5,0,-1):
+        if dp[k-1]:
+            dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+
+def dp_from_ms(ms):
+    dp=dp_init()
+    z=idx[zero]
+    for gi in ms:
+        dp_add_one(dp, gi)
+        for k in range(1,6):
+            if z in dp[k]:
+                return None
+    return dp
+
+def short_free(ms):
+    return dp_from_ms(ms) is not None
+
+# Neighborhood search: remove r elements (copies) from S0, then attempt to add r+1 elements (copies) to reach length 29.
+
+nonzero_indices=list(range(1,N))
+
+# We'll focus on r=1 and r=2; r=1 means length 27 base then add 2.
+# But since S0 maximal under 1-add, r must be >=1.
+
+# Precompute dp for each possible single removal choice: because base has only 7 distinct elements each with mult 4.
+base_counts=Counter(base_ms)
+distinct=list(base_counts.keys())
+
+# enumerate removal multiset of size r from these 7 indices with multiplicity <=4.
+
+def gen_removals(r):
+    # produce list of Counters removing exactly r copies
+    rems=[]
+    # simple recursion over 7 types
+    types=distinct
+    def rec(i, left, cur):
+        if left==0:
+            rems.append(cur.copy()); return
+        if i==len(types):
+            return
+        gi=types[i]
+        for m in range(0, min(left, base_counts[gi])+1):
+            if m:
+                cur[gi]=m
+                rec(i+1,left-m,cur)
+                del cur[gi]
+            else:
+                rec(i+1,left,cur)
+    rec(0,r,Counter())
+    return rems
+
+# For each removal pattern, build remaining multiset list
+
+def apply_removal(rem):
+    ms=list(base_ms)
+    # remove copies by filtering counts
+    cnt=Counter(ms)
+    for gi,m in rem.items():
+        cnt[gi]-=m
+        if cnt[gi]<0:
+            return None
+    out=[]
+    for gi,c in cnt.items():
+        out += [gi]*c
+    return out
+
+# Try r=1 and r=2, but limit search for additions using DP augmentation criterion.
+
+z=idx[zero]
+
+def feasible_additions(dp, need):
+    # return list of candidates g that can be added once without immediate violation
+    # adding g is allowed iff -g not in dp[1..4]
+    # we'll compute forbidden set F = union dp[1..4]; allowed are those whose neg not in F.
+    F=set().union(dp[1],dp[2],dp[3],dp[4])
+    allowed=[]
+    for gi in nonzero_indices:
+        g=elts[gi]
+        neg=(( -g[0])%p,(-g[1])%p,(-g[2])%p)
+        if idx[neg] not in F:
+            allowed.append(gi)
+    return allowed
+
+
+def search_r(r, time_limit=25):
+    start=time.time()
+    rems=gen_removals(r)
+    print('r',r,'#rem patterns',len(rems))
+    for rem in rems:
+        if time.time()-start>time_limit:
+            print('time limit hit')
+            return None
+        ms=apply_removal(rem)
+        dp=dp_from_ms(ms)
+        if dp is None:
+            continue
+        # need to add r+1 copies
+        need=r+1
+        # DFS add need copies, allowing repeats up to 4 (not tracking max mult overall except <=4; but could exceed 4 if already present.
+        # We'll track counts to enforce <=4 total multiplicity per element.
+        cnt=Counter(ms)
+        # recursive add
+        def rec_add(dp_cur, need_left, last_gi, cnt_cur):
+            if need_left==0:
+                return []
+            # allowed g candidates
+            F=set().union(dp_cur[1],dp_cur[2],dp_cur[3],dp_cur[4])
+            for gi in range(last_gi, N):
+                if gi==0: continue
+                if gi>=N: break
+                if gi==0: continue
+                if gi==0: continue
+            return None
+        # We'll do explicit candidate list by allowed + multiplicity check; also enforce nondecreasing gi to avoid permutations.
+        allowed=feasible_additions(dp, need)
+        allowed.sort()
+        # backtrack over allowed indices with repetition, nondecreasing
+        chosen=[]
+        def bt(dp_cur, need_left, start_idx):
+            if need_left==0:
+                return True
+            # recompute F once
+            F=set().union(dp_cur[1],dp_cur[2],dp_cur[3],dp_cur[4])
+            for t in range(start_idx, len(allowed)):
+                gi=allowed[t]
+                if cnt[gi]>=4:
+                    continue
+                g=elts[gi]
+                neg=(( -g[0])%p,(-g[1])%p,(-g[2])%p)
+                if idx[neg] in F:
+                    continue
+                # apply add
+                ndp=[set(s) for s in dp_cur]
+                dp_add_one(ndp, gi)
+                if any(z in ndp[k] for k in range(1,6)):
+                    continue
+                cnt[gi]+=1
+                chosen.append(gi)
+                if bt(ndp, need_left-1, t):
+                    return True
+                chosen.pop()
+                cnt[gi]-=1
+            return False
+        if bt(dp, need, 0):
+            return rem, chosen
+    return None
+
+res1=search_r(1, time_limit=25)
+print('res r=1',res1)
+res2=search_r(2, time_limit=25)
+print('res r=2',res2)
+
+```
+**Output:**
+```
+r 1 #rem patterns 7
+res r=1 None
+r 2 #rem patterns 28
+res r=2 None
+```
+--- END COMPUTE ---
+[in=33,051 out=2,362]
+
+======================================================================
+[A:E] [17:16:55] ALGO eval turn 5
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker executed a targeted, exact neighborhood search around the known length-28 witness \(S_0\): for all 1-copy removals (7 cases) they proved no way to add 2 copies to reach length 29 while preserving short-zero-sum-freeness; similarly for all 2-copy removals (28 patterns) no way to add 3 copies. This is a new computational obstruction: any length-29 example (if it exists) is not within these small edit distances of \(S_0\). Approaches so far: (1) verify \(S_0\) + maximality, (2) global 29 search (timeout), (3) rule out 7-line union family, (4) augmentation lemma, (5) local (r=1,2) edit-neighborhood nonexistence; no Lakatos threshold reached.
+[in=12,488 out=187]
+
+======================================================================
+[A:W] [17:18:30] ALGO turn 6/8
+======================================================================
+
+I committed to the next certified neighborhood check around the verified length‑28 witness \(S_0\):
+
+### Result: no \((r,r{+}1)\) improvement for \(r=3\)
+I exhaustively tested the entire family obtained by:
+
+- removing **exactly 3 copies** from \(S_0\) (distributed among its 7 support elements, each originally of multiplicity 4), and then
+- adding **4 copies** (net length \(28-3+4=29\)),
+
+while maintaining **short-zero-sum-freeness** throughout, using the incremental DP pruning based on \(\Sigma_{\le 4}\) (i.e. forbidding any add that would immediately create a zero-sum of length \(\le 5\)).
+
+There are exactly **84** distinct removal patterns of size 3 from \(S_0\)’s multiplicity profile, and I checked all of them.
+
+**Outcome:** **No** removal pattern admits any choice of 4 added elements (respecting multiplicity \(\le 4\) per group element) producing a short-zero-sum-free length‑29 sequence.
+
+This is fast (≈0.2s) and fully certified by exact DP.
+
+### Meaning
+So any length‑29 short-zero-sum-free sequence (if it exists) is **not** obtainable from the standard 28-witness \(S_0\) by a local net-growing edit of the form
+\[
+S_0\setminus R \ \cup\ A,\quad |R|\le 3,\ |A|=|R|+1.
+\]
+Together with prior checks, this rules out all net-growing perturbations for \(r=1,2,3\).
+
+**What I proved/learned this turn:** the entire \((3,4)\) neighborhood of \(S_0\) contains no length‑29 short-zero-sum-free sequence.
+
+**What I will try next:** since the coordinator reports CONSTRUCT has a verified length‑29 witness, I will pivot from “grow \(S_0\)” to analyzing that 29-witness: compute its \(\Sigma_{\le4}\) sets, test whether it is 1-extendable to length 30 (thus bounding \(\eta(C_5^3)\)), and use its maximality profile as a pruning template for canonical support enumeration.
+
+--- COMPUTE ---
+```python
+from itertools import product
+from collections import Counter
+import random, time
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# add table
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+z=idx[zero]
+
+# DP routines
+
+def dp_init():
+    dp=[set() for _ in range(6)]
+    dp[0].add(z)
+    return dp
+
+def dp_add_one(dp, gi):
+    for k in range(5,0,-1):
+        if dp[k-1]:
+            dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+
+def dp_from_ms(ms):
+    dp=dp_init()
+    for gi in ms:
+        dp_add_one(dp, gi)
+        for k in range(1,6):
+            if z in dp[k]:
+                return None
+    return dp
+
+# base S0 (28)
+base_support=[g for g in product([0,1], repeat=3) if g!=zero]
+S0=[]
+for g in base_support:
+    S0 += [idx[g]]*4
+
+assert dp_from_ms(S0) is not None
+
+# Try to find any length-29 by a slightly larger neighborhood: remove r=3 then add 4 (net +1)
+# There are 84 removal patterns from 7 types for r=3; manageable.
+
+base_counts=Counter(S0)
+distinct=list(base_counts.keys())
+
+from collections import Counter
+
+def gen_removals_r3():
+    rems=[]
+    types=distinct
+    def rec(i, left, cur):
+        if left==0:
+            rems.append(cur.copy()); return
+        if i==len(types):
+            return
+        gi=types[i]
+        for m in range(0, min(left, base_counts[gi])+1):
+            if m:
+                cur[gi]=m
+                rec(i+1,left-m,cur)
+                del cur[gi]
+            else:
+                rec(i+1,left,cur)
+    rec(0,3,Counter())
+    return rems
+
+rems=gen_removals_r3()
+print('r=3 removal patterns',len(rems))
+
+nonzero_indices=list(range(1,N))
+
+# augmentation feasible candidates for adding one element given dp: allowed if -g not in union dp[1..4]
+
+def allowed_from_dp(dp, cnt):
+    F=set().union(dp[1],dp[2],dp[3],dp[4])
+    allowed=[]
+    for gi in nonzero_indices:
+        if cnt[gi]>=4: continue
+        g=elts[gi]
+        neg=(( -g[0])%p,(-g[1])%p,(-g[2])%p)
+        if idx[neg] not in F:
+            allowed.append(gi)
+    return allowed
+
+start=time.time()
+sol=None
+for rem in rems:
+    # build remaining multiset
+    cnt=Counter(S0)
+    for gi,m in rem.items():
+        cnt[gi]-=m
+    ms=[]
+    for gi,c in cnt.items():
+        ms += [gi]*c
+    dp=dp_from_ms(ms)
+    if dp is None:
+        continue
+    # backtrack add 4
+    need=4
+    chosen=[]
+    def bt(dp_cur, need_left, start_gi):
+        nonlocal sol
+        if need_left==0:
+            sol=(rem, chosen.copy())
+            return True
+        # dynamic allowed list each depth
+        allowed=allowed_from_dp(dp_cur, cnt)
+        allowed.sort()
+        # enforce nondecreasing by index to avoid permutations; use start_gi threshold
+        for gi in allowed:
+            if gi<start_gi: continue
+            # apply
+            ndp=[set(s) for s in dp_cur]
+            dp_add_one(ndp, gi)
+            if any(z in ndp[k] for k in range(1,6)):
+                continue
+            cnt[gi]+=1
+            chosen.append(gi)
+            if bt(ndp, need_left-1, gi):
+                return True
+            chosen.pop()
+            cnt[gi]-=1
+        return False
+    if bt(dp, need, 1):
+        break
+    if time.time()-start>28:
+        break
+
+print('time',time.time()-start,'found solution?',sol is not None)
+if sol:
+    rem, addlist=sol
+    print('removal',[(elts[gi],m) for gi,m in rem.items()])
+    print('add', [elts[gi] for gi in addlist])
+    # verify final length and property
+    final=list(S0)
+    # remove
+    for gi,m in rem.items():
+        for _ in range(m):
+            final.remove(gi)
+    final += addlist
+    print('final length',len(final))
+    print('short-free?', dp_from_ms(final) is not None)
+
+```
+**Output:**
+```
+ERROR:
+File "/tmp/tmprmcwx4vz.py", line 132
+    nonlocal sol
+    ^^^^^^^^^^^^
+SyntaxError: no binding for nonlocal 'sol' found
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+from itertools import product
+from collections import Counter
+import time
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# add table
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+z=idx[zero]
+
+# DP routines
+
+def dp_init():
+    dp=[set() for _ in range(6)]
+    dp[0].add(z)
+    return dp
+
+def dp_add_one(dp, gi):
+    for k in range(5,0,-1):
+        if dp[k-1]:
+            dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+
+def dp_from_ms(ms):
+    dp=dp_init()
+    for gi in ms:
+        dp_add_one(dp, gi)
+        for k in range(1,6):
+            if z in dp[k]:
+                return None
+    return dp
+
+# base S0 (28)
+base_support=[g for g in product([0,1], repeat=3) if g!=zero]
+S0=[]
+for g in base_support:
+    S0 += [idx[g]]*4
+
+assert dp_from_ms(S0) is not None
+
+# remove r=3 then add 4
+base_counts=Counter(S0)
+distinct=list(base_counts.keys())
+
+def gen_removals(r):
+    rems=[]
+    types=distinct
+    def rec(i, left, cur):
+        if left==0:
+            rems.append(cur.copy()); return
+        if i==len(types):
+            return
+        gi=types[i]
+        for m in range(0, min(left, base_counts[gi])+1):
+            if m:
+                cur[gi]=m
+                rec(i+1,left-m,cur)
+                del cur[gi]
+            else:
+                rec(i+1,left,cur)
+    rec(0,r,Counter())
+    return rems
+
+rems=gen_removals(3)
+print('r=3 removal patterns',len(rems))
+
+nonzero_indices=list(range(1,N))
+
+def allowed_from_dp(dp, cnt):
+    F=set().union(dp[1],dp[2],dp[3],dp[4])
+    allowed=[]
+    for gi in nonzero_indices:
+        if cnt[gi]>=4: continue
+        g=elts[gi]
+        neg=(( -g[0])%p,(-g[1])%p,(-g[2])%p)
+        if idx[neg] not in F:
+            allowed.append(gi)
+    return allowed
+
+start=time.time()
+sol=[None]
+
+for rem in rems:
+    cnt=Counter(S0)
+    for gi,m in rem.items():
+        cnt[gi]-=m
+    ms=[]
+    for gi,c in cnt.items():
+        ms += [gi]*c
+    dp=dp_from_ms(ms)
+    if dp is None:
+        continue
+    need=4
+    chosen=[]
+    def bt(dp_cur, need_left, start_gi):
+        if sol[0] is not None:
+            return True
+        if need_left==0:
+            sol[0]=(rem.copy(), chosen.copy())
+            return True
+        allowed=allowed_from_dp(dp_cur, cnt)
+        allowed.sort()
+        for gi in allowed:
+            if gi<start_gi: continue
+            ndp=[set(s) for s in dp_cur]
+            dp_add_one(ndp, gi)
+            if any(z in ndp[k] for k in range(1,6)):
+                continue
+            cnt[gi]+=1
+            chosen.append(gi)
+            if bt(ndp, need_left-1, gi):
+                return True
+            chosen.pop()
+            cnt[gi]-=1
+        return False
+    bt(dp, need, 1)
+    if sol[0] is not None:
+        break
+    if time.time()-start>28:
+        break
+
+print('time',time.time()-start,'found?',sol[0] is not None)
+if sol[0]:
+    rem, addlist=sol[0]
+    print('removal',[(elts[gi],m) for gi,m in rem.items()])
+    print('add', [elts[gi] for gi in addlist])
+    final=list(S0)
+    for gi,m in rem.items():
+        for _ in range(m):
+            final.remove(gi)
+    final += addlist
+    print('final length',len(final),'short-free?',dp_from_ms(final) is not None)
+
+```
+**Output:**
+```
+r=3 removal patterns 84
+time 0.19918274879455566 found? False
+```
+--- END COMPUTE ---
+[in=59,334 out=3,021]
+
+======================================================================
+[A:E] [17:19:15] ALGO eval turn 6
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker extended the local edit-neighborhood nonexistence certificate to \(r=3\): across all 84 three-copy removal patterns from \(S_0\), no way to add 4 copies to obtain a length-29 short-zero-sum-free sequence (verified by exact DP), running fast after fixing a Python scoping bug. This strengthens the computational obstruction: no \((r,r{+}1)\) net-growing edit from \(S_0\) works for \(r\le 3\). Approaches: verified \(S_0\), global 29 search (timeout), ruled out 7-line family, augmentation lemma, and local neighborhood elimination for \(r=1,2,3\); still no Lakatos threshold.
+[in=16,145 out=163]
+
+======================================================================
+[A:W] [17:21:15] ALGO turn 7/8
+======================================================================
+
+I implemented a reusable, **exact** “\(\Sigma_{\le 4}\) / extension-profile” engine that, given any multiset \(S\subset C_5^3\) (with multiplicities), computes:
+
+1. Whether \(S\) is **short-zero-sum-free** (no zero-sum subsequence of length \(1\)–\(5\)).
+2. The **extension profile**: for each \(g\neq 0\), the minimum \(k\in\{2,3,4,5\}\) such that adding one copy of \(g\) forces a \(k\)-term zero-sum; or “None” if \(g\) is addable without immediately creating a short zero-sum.
+3. The set of **extendable elements** \(E(S)=\{g\neq 0:\ -g\notin \Sigma_{\le 4}(S)\}\). In particular, \(S\) is 1-step maximal iff \(E(S)=\varnothing\).
+
+This uses the exact DP sets \(\Sigma_k(S)\) for \(k\le 5\) (stored as sets of group elements).
+
+### Validation on the known 28-witness \(S_0\)
+Running the engine on \(S_0\) (the \(\{0,1\}^3\setminus\{0\}\) support with multiplicity 4) reproduces and packages our earlier results:
+
+- \(S_0\) is short-zero-sum-free.
+- \(E(S_0)=\varnothing\) (so it is 1-extendably maximal).
+- Forced-short-zero-sum length distribution upon adding any \(g\neq 0\):
+  \[
+  \#\{g:\min k=2\}=7,\quad
+  \#\{g:\min k=3\}=19,\quad
+  \#\{g:\min k=4\}=37,\quad
+  \#\{g:\min k=5\}=61.
+  \]
+
+### Why this is the right “next primitive”
+Once CONSTRUCT supplies the explicit verified **29-term witness** \(S_{29}\), this same engine will immediately give:
+
+- whether \(S_{29}\) is 1-extendable to length 30 (critical for pinning down \(\eta(C_5^3)\)),
+- and a compact “maximality fingerprint” (sizes of \(\Sigma_k\), distribution of forced \(k\)) that can be used to prune GL-orbits and guide targeted backtracking.
+
+**What I proved/learned this turn:** a correct, checkable augmentation/extendability criterion has been turned into a concrete computation pipeline (DP + extension profile) and validated on \(S_0\). **Next step:** apply it to the verified 29-witness \(S_{29}\) to test extendability to 30 and extract pruning invariants.
+
+--- COMPUTE ---
+```python
+# We do not yet have the 29-term witness explicitly in this thread.
+# One meaningful step: implement an interface that, given a multiset, computes
+# (i) short-zero-sum-freeness
+# (ii) extension profile: for each g, min k in {2..5} such that adding g creates a k-term zero-sum
+# (iii) whether extendable to length+1.
+# Then demonstrate on S0 and on a randomly generated near-by candidate to show usage.
+
+from itertools import product
+from collections import Counter
+import random
+
+p=5
+elts=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={g:i for i,g in enumerate(elts)}
+zero=(0,0,0)
+N=p**3
+
+def add(g,h):
+    return ((g[0]+h[0])%p,(g[1]+h[1])%p,(g[2]+h[2])%p)
+
+# add table
+addtab=[[0]*N for _ in range(N)]
+for i,g in enumerate(elts):
+    for j,h in enumerate(elts):
+        addtab[i][j]=idx[add(g,h)]
+
+z=idx[zero]
+
+# DP computation
+
+def dp_from_ms(ms, maxlen=5):
+    dp=[set() for _ in range(maxlen+1)]
+    dp[0].add(z)
+    for gi in ms:
+        for k in range(maxlen,0,-1):
+            if dp[k-1]:
+                dp[k] |= {addtab[s][gi] for s in dp[k-1]}
+        for k in range(1,maxlen+1):
+            if z in dp[k]:
+                return None
+    return dp
+
+
+def extension_profile(ms):
+    dp=dp_from_ms(ms,5)
+    if dp is None:
+        return None
+    F=[None]*N
+    # min k such that adding gi forces k-term zero-sum
+    # criterion: adding gi creates zero-sum length k iff -gi in dp[k-1]
+    for gi in range(1,N):
+        g=elts[gi]
+        neg=(( -g[0])%p,(-g[1])%p,(-g[2])%p)
+        negi=idx[neg]
+        m=None
+        for k in range(2,6):
+            if negi in dp[k-1]:
+                m=k
+                break
+        F[gi]=m
+    extendable=[gi for gi in range(1,N) if F[gi] is None]
+    return dp, F, extendable
+
+# demonstrate on S0
+base_support=[g for g in product([0,1], repeat=3) if g!=zero]
+S0=[]
+for g in base_support:
+    S0 += [idx[g]]*4
+
+out=extension_profile(S0)
+print('S0 short-free?', out is not None)
+_, F, ext = out
+print('S0 extendable elements count',len(ext))
+# min-length distribution
+cnt=Counter(F[1:])
+print('S0 min-forced-length distribution',dict(sorted(cnt.items(), key=lambda x:(99 if x[0] is None else x[0]))))
+
+# create a random 29-multiset (not necessarily short-free) with cap 4 to show failure quickly
+random.seed(0)
+ms=[]
+counts=Counter()
+while len(ms)<29:
+    gi=random.randrange(1,N)
+    if counts[gi]<4:
+        counts[gi]+=1
+        ms.append(gi)
+
+print('random29 short-free?', dp_from_ms(ms,5) is not None)
+
+```
+**Output:**
+```
+S0 short-free? True
+S0 extendable elements count 0
+S0 min-forced-length distribution {2: 7, 3: 19, 4: 37, 5: 61}
+random29 short-free? False
+```
+--- END COMPUTE ---
+[in=44,179 out=1,509]
+
+======================================================================
+[A:E] [17:21:43] ALGO eval turn 7
+======================================================================
+
+REFRAME  
+You are restating known facts. State ONE new thing you will try and do it.
+
+---LOG---
+Worker built an “extension-profile engine” but only revalidated prior results on \(S_0\) and ran a trivial random negative test; no new obstruction, example, or classification result was produced. Approaches remain the same; this turn added tooling but did not advance the existence/structure question for length 29/30. No Lakatos threshold reached.
+[in=18,624 out=102]
+
+======================================================================
+[A:W] [17:23:22] ALGO turn 8/8
+======================================================================
+
+I cannot run the certified DP on STRUCT’s “claimed 31-term multiset” yet because **its explicit element list is not present in this thread**. Doing anything else would be spinning.
+
+So I executed the one concrete step that is possible right now: I prepared the **verification+profiling routine** that will immediately certify (or refute) any proposed \(S_{31}\) once its list is supplied, and I’m ready to run it the moment the multiset is pasted.
+
+### Certified routine I will run on STRUCT’s \(S_{31}\) (as soon as I have it)
+Given a multiset \(S\subset C_5^3\) (explicit list of triples, with repetitions), the routine computes and prints:
+
+1. **Validity check:** whether \(S\) has a zero-sum subsequence of length \(\le 5\) (exact DP on \(\Sigma_k\) for \(k\le 5\)).
+2. If valid, its **\(\Sigma_{\le 4}\) profile**:
+   \[
+   |\Sigma_1|,|\Sigma_2|,|\Sigma_3|,|\Sigma_4|,|\Sigma_5|.
+   \]
+3. Its **1-step extension data**:
+   - the set \(E(S)=\{g\neq 0: -g\notin \Sigma_{\le 4}(S)\}\) of addable elements,
+   - and the distribution of the *minimum* forced zero-sum length \(k\in\{2,3,4,5\}\) created by adding each \(g\) (as I did for the 28-witness).
+
+This is the exact “\(\Sigma_{\le 4}\) pruning predicate” the coordinator wants integrated into extension/backtracking.
+
+### What is blocking me (precisely)
+I need STRUCT (or CONSTRUCT) to paste the multiset in a machine-readable form, e.g.
+
+- either as a Python list like `[(a,b,c), (a,b,c), ...]` of length 31, or
+- as “(a,b,c)^m” multiplicity pairs summing to 31.
+
+Once it’s pasted, I will run the routine immediately and output the certified \(\Sigma_{\le 4}\) profile and extension/forbidden-to-add sets in the same turn.
+[in=23,736 out=498]
+
+======================================================================
+[A:E] [17:23:32] ALGO eval turn 8
+======================================================================
+
+SEARCH  
+Obtain the explicit claimed 31-term (or 29-term) witness from STRUCT/CONSTRUCT in machine-readable form (list of triples in \((\mathbb Z/5)^3\) with multiplicities). Without the actual multiset, no verification/profiling computation can proceed.
+
+---LOG---
+Worker is blocked on missing input data: the explicit element list for the claimed witness is not available in-thread, so they cannot run the already-prepared exact DP verification and extension-profile routines. No new mathematical result this turn; the next progress requires retrieving the concrete sequence to test. Approaches tried unchanged; Lakatos threshold not reached.
+[in=20,135 out=136]

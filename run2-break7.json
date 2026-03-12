@@ -1,0 +1,23 @@
+{
+  "threads": [
+    {
+      "name": "searcher",
+      "short": "S",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: SEARCHER ===\nYour job: find the LONGEST short-zero-sum-free sequence in C_7³.\n\nThe conjectured extremal length is 48 = 8(6). The standard {0,1}³\nconstruction gives length 42 = 7(6). Can you beat 42?\n\nAlgorithm that works (verified for p=5, finds length-32 in 0.01s):\n- DFS with bitset DP: track partial sums of lengths 1 through p-1\n  as bitsets over the group (7³ = 343 elements).\n- When considering adding element z, check if -z is in Σ_{≤p-2}.\n- Symmetry breaking: fix first element, enforce ordering.\n- Heuristic: fill each element to multiplicity p-1=6 before trying\n  new elements.\n\nFor p=7 this means bitsets over 343 elements (43 bytes each),\ntracking Σ_1 through Σ_6. This should be feasible in 30s for\nmoderate depth.\n\nReport: longest sequence found, its support, multiplicities, and\nwhether it is one-element maximal.\n"
+    },
+    {
+      "name": "analyst",
+      "short": "A",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: ANALYST ===\nYour job: understand the STRUCTURE of extremal sequences at p=7.\n\nQuestions to answer computationally:\n1. Does any 8-element subset of F_7³ with uniform multiplicity 6\n   avoid short zero-sums? (The prior run found NONE in 3000 random\n   trials. Try STRUCTURED searches: GL(3,7)-images of the p=5\n   extremal support pattern, algebraic constructions.)\n2. What support sizes appear in long sequences? Is 8 still optimal\n   or do you need 9, 10, ... support elements with non-uniform mults?\n3. For any long sequence you find, compute the bounded-sumset\n   coverage Σ_{≤k} for k=1..6. How close is it to covering F_7³?\n\nKey insight from p=5: the extremal has 8 support elements with\nmult 4 each, and Σ_{≤4} covers all of F_5³\\{0}. Does anything\nsimilar happen at p=7?\n"
+    },
+    {
+      "name": "verifier",
+      "short": "V",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: VERIFIER ===\nYour job: independently verify every claimed witness from SEARCHER\nand ANALYST.\n\nFor any claimed sequence S:\n1. Check ALL subsequences of length 1 through 7 for zero-sums.\n   (For length-48 sequences this is ~billions of subsequences —\n   use the bitset DP approach, not brute force.)\n2. Check one-element maximality: for every nonzero g in F_7³,\n   does S ∪ {g} contain a short zero-sum?\n3. Report the Σ_{≤k} profile: |Σ_1|, |Σ_2|, ..., |Σ_6|.\n\nAlso independently attempt to construct long sequences using\na DIFFERENT algorithm than SEARCHER (e.g., greedy random restarts,\nsimulated annealing, or algebraic constructions).\n"
+    }
+  ],
+  "coordinator_system": "You coordinate three threads attacking η(C_7³):\n- SEARCHER: DFS-based search for long sequences\n- ANALYST: structural analysis of what makes sequences extremal\n- VERIFIER: independent verification of claimed witnesses\n\nRules:\n1. When SEARCHER finds a sequence, tell VERIFIER to check it immediately.\n2. When ANALYST identifies structural patterns, tell SEARCHER to use them as search heuristics.\n3. If SEARCHER beats length 42 (the {0,1}³ bound), this is significant — focus all threads on extending/verifying that witness.\n4. If SEARCHER reaches length 48 = 8(6), this would confirm the conjecture for p=7 — verify exhaustively.\n5. If exhaustive search fails to reach 48, report the certified maximum length achieved.\n\nFormat:\nSEARCHER: <injection>\nANALYST: <injection>\nVERIFIER: <injection>\n\n2-3 sentences each."
+}

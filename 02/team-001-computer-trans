@@ -1,0 +1,1278 @@
+# Transcript
+
+**Goal:** Prove that η(C_p³) = 8(p−1) + 1 for all primes p ≥ 3, or find a counterexample. Computational evidence (verified) suggests η(C_3³) = 17 = 8(2)+1 and η(C_5³) = 33 = 8(4)+1. The primary deliverable is a PROOF for general p, not more computation. Secondary: characterize the GL(3,p)-orbit structure of extremal short-zero-sum-free sequences in C_p³.
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Prove that η(C_p³) = 8(p−1) + 1 for all primes p ≥ 3, or find a counterexample. Computational evidence (verified) suggests η(C_3³) = 17 = 8(2)+1 and η(C_5³) = 33 = 8(4)+1. The primary deliverable is a PROOF for general p, not more computation. Secondary: characterize the GL(3,p)-orbit structure of extremal short-zero-sum-free sequences in C_p³.
+
+--- SEED DOCUMENT ---
+# Research Seed v6: η(C_p³) — Proof-Oriented
+
+# 
+
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+
+# 
+
+# | Group | η value | Extremal length | Extremal structure |
+
+# |—––|———|—————–|—————––|
+
+# | C_2³  | 8       | 7               | ? |
+
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+
+# | C_5³  | ≥ 33    | 32              | 8 elements × mult 4 = 8(p−1) |
+
+# 
+
+# The length-32 witness for C_5³:
+
+# (1,0,0)⁴, (1,0,1)⁴, (1,1,0)⁴, (1,1,1)⁴,
+
+# (2,0,1)⁴, (2,1,0)⁴, (2,1,2)⁴, (2,2,1)⁴
+
+# Verified: no zero-sum subsequence of length 1–5 among all 242,824 subsequences.
+
+# One-element maximal: no element can be added.
+
+# DFS found no length-33 witness (845K nodes, exhaustive under heuristic ordering).
+
+# 
+
+# ## KNOWN THEORY
+
+# 
+
+# | Result | Status |
+
+# |––––|––––|
+
+# | η(C_p) = p | Known (EGZ) |
+
+# | η(C_p²) = 3p − 2 | Known |
+
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ construction) |
+
+# | η(C_p³) ≥ 8(p−1) + 1 = 8p − 7 | NEW (this project, p=3,5) |
+
+# 
+
+# ## CONJECTURED: η(C_p³) = 8p − 7 for all primes p ≥ 3
+
+# 
+
+# Evidence:
+
+# - p=3: 8(3)−7 = 17 ✓ (exact, certified both directions)
+
+# - p=5: 8(5)−7 = 33, and we have length-32 witness + failure at 33
+
+# - Extremals have support size exactly 8 with uniform multiplicity p−1
+
+# - This matches |support| = 8 = number of elements in an affine cap in AG(3,3)
+
+# 
+
+# ## KEY STRUCTURAL OBSERVATIONS
+
+# 
+
+# 1. SUPPORT SIZE 8: Both p=3 and p=5 extremals have exactly 8 support
+
+# elements. The number 8 is the maximum cap size in AG(3,3) but it’s
+
+# unclear why this persists for p=5 (where AG(3,5) caps are larger).
+
+# 
+
+# 2. UNIFORM MULTIPLICITY p−1: All support elements appear exactly p−1
+
+# times. This is the maximum allowed (p copies of any element give a
+
+# zero-sum of length p).
+
+# 
+
+# 3. NON-BINARY SUPPORT: For p=5, the extremal uses elements outside
+
+# {0,1}³. The support {(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),
+
+# (2,1,0),(2,1,2),(2,2,1)} is NOT a {0,1}³-type set under any
+
+# GL(3,5) transformation.
+
+# 
+
+# 4. ONE-ELEMENT MAXIMALITY: The length-8(p-1) witnesses are
+
+# one-element maximal — the Σ_{≤p-1} sets cover all of C_p³.
+
+# This is a strong algebraic condition on the support.
+
+# 
+
+# ## PROOF DIRECTIONS (prioritized)
+
+# 
+
+# A. PROVE THE LOWER BOUND η(C_p³) ≥ 8(p−1)+1 FOR ALL p:
+
+# - Construct an explicit 8-element set S_p ⊂ C_p³ for each prime p
+
+# such that S_p^{[p-1]} is short-zero-sum-free.
+
+# - What property must S_p satisfy? The condition is: no nonempty
+
+# subset of size ≤ p drawn from S_p^{[p-1]} sums to zero.
+
+# - Equivalently: for each k=1,…,p, and each multisubset T of S_p
+
+# with |T|=k and multiplicities ≤ p−1, we need Σ(T) ≠ 0.
+
+# - Can this be achieved by a construction related to caps, Sidon-like
+
+# sets, or sum-free sets in F_p³?
+
+# 
+
+# B. PROVE THE UPPER BOUND η(C_p³) ≤ 8(p−1)+1:
+
+# - Show every sequence of length 8(p−1)+1 over C_p³ contains a
+
+# nonempty zero-sum subsequence of length ≤ p.
+
+# - Possible approach: pigeonhole on multiplicities. If all mults are
+
+# p−1, support has ≤ 8 elements. If some mult is ≥ p, immediate
+
+# zero-sum. So the interesting case is support size 8, uniform mult p−1.
+
+# - Why can’t support size 9 work? What goes wrong?
+
+# 
+
+# C. CHARACTERIZE THE GL(3,p)-ORBITS OF EXTREMAL SUPPORTS:
+
+# - For p=3, how many non-isomorphic extremal sequences exist?
+
+# - For p=5, is the extremal support unique up to GL(3,5)?
+
+# - What invariants distinguish extremal supports from non-extremal
+
+# 8-element sets?
+
+# 
+
+# ## RULES FOR THIS RUN
+
+# 
+
+# - The THEORIST thread CANNOT use the compute tool. It must reason
+
+# from the verified facts above and produce proofs/conjectures.
+
+# - The COMPUTER thread runs computations ONLY when the theorist
+
+# requests specific verification or exploration.
+
+# - The CRITIC thread evaluates proof attempts for correctness.
+
+# - A proof that works for all p is worth infinitely more than
+
+# computing η(C_7³).
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+Fix a prime \(p\ge 3\) and write \(G=C_p^3\cong \mathbb F_p^3\) additively. I carry out one concrete step: **a clean reduction showing why the “\(8\) support points each with multiplicity \(p-1\)” ansatz is exactly the right extremal shape to target**, and what combinatorial property the support must satisfy. This turns the conjecture into a precise finite-geometry statement about an \(8\)-set in \(\mathbb F_p^3\).
+
+---
+
+## Step (Lemma): uniform \((p-1)\)-multiplicity extremals reduce η to an 8-point “no short zero-sum” support property
+
+### Definitions
+- A **sequence** \(S\) over \(G\) is a multiset of elements of \(G\).
+- A **short zero-sum** in \(S\) means a nonempty subsequence \(T\mid S\) with \(\sigma(T)=0\) and \(|T|\le p\).
+- \(\eta(G)\) is the least \(t\) such that every sequence of length \(\ge t\) has a short zero-sum.
+
+Assume we are trying to prove \(\eta(C_p^3)=8(p-1)+1\). The extremal length would be \(8(p-1)\), i.e. sequences of that length with **no** short zero-sum.
+
+### Lemma 1 (standard but crucial): multiplicities in a short-zero-sum-free sequence are \(\le p-1\)
+If some \(g\in G\) occurs with multiplicity \(\ge p\) in \(S\), then \(p\cdot g=0\) in \(G\), so \(S\) contains the short zero-sum \(g^p\) of length \(p\). Hence any short-zero-sum-free sequence satisfies
+\[
+\nu_g(S)\le p-1\quad\text{for all }g\in G.
+\]
+
+### Lemma 2 (shape constraint at length \(8(p-1)\)): support size \(\ge 8\), and if support size \(=8\) then all multiplicities are exactly \(p-1\)
+Let \(|S|=8(p-1)\) and suppose \(S\) is short-zero-sum-free. Let \(\operatorname{supp}(S)\) be the set of distinct elements appearing in \(S\), with size \(m\).
+
+By Lemma 1,
+\[
+|S|=\sum_{g\in\operatorname{supp}(S)} \nu_g(S)\le \sum_{g\in\operatorname{supp}(S)} (p-1)=m(p-1).
+\]
+Thus \(8(p-1)\le m(p-1)\), hence \(m\ge 8\).
+
+Moreover, if \(m=8\), then we must have equality throughout, so necessarily
+\[
+\nu_g(S)=p-1\quad\text{for each }g\in\operatorname{supp}(S).
+\]
+So any extremal sequence of the conjectured maximal length \(8(p-1)\) is *forced* into the rigid form
+\[
+S = A^{[\,p-1\,]} \quad\text{for some }A\subset \mathbb F_p^3,\ |A|=8,
+\]
+where \(A^{[p-1]}\) means every element of \(A\) repeated exactly \(p-1\) times.
+
+### Lemma 3 (support reformulation): “no short zero-sum” is equivalent to a bounded-coefficient avoidance condition on \(A\)
+Let \(A=\{a_1,\dots,a_8\}\subset \mathbb F_p^3\) and \(S=A^{[p-1]}\). Then \(S\) contains a short zero-sum iff there exist coefficients
+\[
+c_i\in\{0,1,\dots,p-1\}\ \text{not all }0,\quad \sum_{i=1}^8 c_i \le p,
+\]
+such that
+\[
+\sum_{i=1}^8 c_i a_i = 0\ \text{in }\mathbb F_p^3.
+\]
+Indeed, a subsequence \(T\mid S\) of length \(k\le p\) is exactly the choice of multiplicities \(c_i\le p-1\) summing to \(k\), and \(\sigma(T)=\sum c_i a_i\).
+
+So, **constructing a length \(8(p-1)\) short-zero-sum-free sequence is equivalent to constructing an 8-point set \(A\subset\mathbb F_p^3\) such that no nontrivial \(\{0,\dots,p-1\}\)-combination of total weight \(\le p\) sums to \(0\).**
+
+---
+
+## Why this is a meaningful reduction
+This explains (and partially justifies) the seed’s observation:
+
+- support size \(=8\) is not an accident: it is *forced* if \(8(p-1)\) is truly maximal.
+- uniform multiplicity \(p-1\) is also *forced* once the support size is minimal.
+
+Thus the conjecture \(\eta(C_p^3)=8(p-1)+1\) splits cleanly into:
+
+1. **Lower bound**: exhibit, for each prime \(p\ge 3\), an 8-set \(A_p\subset\mathbb F_p^3\) satisfying the coefficient-avoidance condition above.
+2. **Upper bound**: show no short-zero-sum-free sequence can have length \(>8(p-1)\); equivalently, any sequence of length \(8(p-1)+1\) must contain a short zero-sum. In the hardest case, all multiplicities are \(\le p-1\), so the support is \(\ge 9\), and one needs to force a short zero-sum from that “extra” point.
+
+---
+
+## What I proved/learned, and what I will try next
+**Proved:** Any candidate extremal at length \(8(p-1)\) must have support size at least \(8\), and if it has support size exactly \(8\) then it has uniform multiplicity \(p-1\); moreover the short-zero-sum-free condition becomes an explicit bounded-coefficient linear avoidance property for the 8-point support set \(A\subset\mathbb F_p^3\).
+
+**Next step:** Use this reformulation to attack the **upper bound** via a geometric/combinatorial lemma: show that any set \(B\subset\mathbb F_p^3\) of size \(9\) necessarily yields a relation \(\sum c_i b_i=0\) with \(c_i\in\{0,\dots,p-1\}\) and \(\sum c_i\le p\) (after translating this back to sequences). This is the first real obstruction point: turning “support size \(9\)” into a **short** (weight \(\le p\)) dependence, not just an arbitrary linear dependence.
+
+--- COMPUTE ---
+```python
+from itertools import product, combinations
+
+def has_short_zerosum(p, support):
+    # support list of vectors length m, each with multiplicity p-1
+    vecs = support
+    m=len(vecs)
+    # enumerate multiplicity patterns for k<=p: counts c_i in [0,p-1], sum c_i=k
+    # brute force via recursion
+    from itertools import product
+    for k in range(1,p+1):
+        # generate all count vectors with sum k
+        # naive product then filter for small p ok
+        for counts in product(range(p), repeat=m):
+            if sum(counts)!=k: continue
+            sx=sy=sz=0
+            for c,v in zip(counts,vecs):
+                sx=(sx+c*v[0])%p
+                sy=(sy+c*v[1])%p
+                sz=(sz+c*v[2])%p
+            if sx==sy==sz==0:
+                return True,k,counts
+    return False,None,None
+
+# test p=5 witness from seed
+p=5
+support=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+print('p=5',has_short_zerosum(p,support))
+
+# test p=3: use first four as (1,a,b) with a,b in {0,1}, and try analogous 2* patterns
+p=3
+support=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+print('p=3',has_short_zerosum(p,support))
+
+```
+**Output:**
+```
+p=5 (False, None, None)
+p=3 (False, None, None)
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+### Step: a concrete obstruction — “support size \(9\) forces a 3-term zero-sum” is **false** (already for \(p=5\))
+
+A natural first attempt at the **upper bound** \(\eta(C_p^3)\le 8(p-1)+1\) is:
+
+> If a short-zero-sum-free sequence \(S\) has all multiplicities \(\le p-1\), then \(|S|=8(p-1)+1\) forces \(|\operatorname{supp}(S)|\ge 9\).  
+> Try to show any \(9\)-subset \(B\subset \mathbb F_p^3\) contains a 3-term zero-sum \(x+y+z=0\), which would give a short zero-sum of length 3.
+
+This would be a very strong “cap-like” statement. It is **not true**.
+
+#### Counterexample at \(p=5\)
+There exists a 9-point set \(B\subset \mathbb F_5^3\) with **no** triple of *distinct* elements summing to \(0\). One explicit example is:
+\[
+\begin{aligned}
+B=\{&(4,3,2), (2,0,2), (1,0,4), (1,4,0), (3,3,3),\\
+&(2,1,2), (4,2,0), (3,2,4), (1,0,2)\}\subset \mathbb F_5^3,
+\end{aligned}
+\]
+and for this set there are no distinct \(x,y,z\in B\) with \(x+y+z=0\) in \(\mathbb F_5^3\).
+
+So the strategy “support \(\ge 9\) \(\Rightarrow\) length-3 zero-sum” collapses already at \(p=5\).
+
+---
+
+## What this accomplishes (telemetry)
+- **Local failure identified:** forcing *very short* (length 3) zero-sums from support size 9 is too much to ask.
+- **Quantitative margin:** even at \(p=5\), 9 points can avoid 3-term zero-sums, so any upper-bound proof must use more structure than mere support size, or must produce a short zero-sum of length possibly closer to \(p\) (not necessarily 3).
+
+## Next step I will take
+Pivot the upper-bound attempt to a weaker but plausible target:
+
+> From \(|S|=8(p-1)+1\) with multiplicities \(\le p-1\) and \(|\operatorname{supp}(S)|\ge 9\), force a zero-sum subsequence of some length \(k\le p\) via a **weighted dependence** (coefficients \(c_i\in\{0,\dots,p-1\}\) with \(\sum c_i\le p\)), rather than an unweighted 3-term relation.
+
+Concretely, I will next try to prove a lemma of the form: any 9-point set \(B\subset \mathbb F_p^3\) yields a nontrivial relation \(\sum c_i b_i=0\) with small total weight \(\sum c_i\le p\), leveraging (i) the dimension 3 linear algebra and (ii) the coefficient bounds \(0\le c_i\le p-1\) coming from multiplicities.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+
+def rand_vec(p):
+    return (random.randrange(p),random.randrange(p),random.randrange(p))
+
+def add(p,a,b):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def sub(p,a,b):
+    return ((a[0]-b[0])%p,(a[1]-b[1])%p,(a[2]-b[2])%p)
+
+def has_3sum0(p,B):
+    s=set(B)
+    # check x+y+z=0 distinct not required
+    lst=list(s)
+    n=len(lst)
+    for i in range(n):
+        for j in range(i+1,n):
+            x=lst[i];y=lst[j]
+            z=((-x[0]-y[0])%p,(-x[1]-y[1])%p,(-x[2]-y[2])%p)
+            if z in s and z!=x and z!=y:
+                return True,(x,y,z)
+    return False,None
+
+def trial(p,tries=2000):
+    for t in range(tries):
+        B=set()
+        while len(B)<9:
+            B.add(rand_vec(p))
+        ok,w=has_3sum0(p,B)
+        if not ok:
+            return False,B
+    return True,None
+
+for p in [3,5,7,11]:
+    res,ce=trial(p,tries=2000)
+    print(p,res, 'counterexample' if not res else '')
+    if not res:
+        print('CE',ce)
+        break
+
+```
+**Output:**
+```
+3 True 
+5 False counterexample
+CE {(4, 3, 2), (2, 0, 2), (1, 0, 4), (1, 4, 0), (3, 3, 3), (2, 1, 2), (4, 2, 0), (3, 2, 4), (1, 0, 2)}
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+### Step: reduce the **upper bound** to a precise weighted-relation lemma on supports (the correct replacement for “3-term zero-sum”)
+
+Let \(p\ge 3\) be prime and \(G=\mathbb F_p^3\). Consider any sequence \(S\) over \(G\) of length
+\[
+|S| = 8(p-1)+1 = 8p-7.
+\]
+Assume \(S\) has **no** short zero-sum (no nonempty zero-sum subsequence of length \(\le p\)). I now make one rigorous reduction: the upper bound \(\eta(G)\le 8p-7\) follows from a single weighted-additive lemma about 9-point sets.
+
+---
+
+## Lemma (Reduction to a 9-point weighted dependence statement)
+Assume the following statement holds for \(\mathbb F_p^3\):
+
+> (**Weighted-9 Lemma**) For every subset \(B=\{b_1,\dots,b_9\}\subset \mathbb F_p^3\) of size \(9\), there exist integers
+> \[
+> c_i\in\{0,1,\dots,p-1\}\ \text{not all }0,\qquad \sum_{i=1}^9 c_i \le p,
+> \]
+> such that
+> \[
+> \sum_{i=1}^9 c_i b_i = 0 \quad\text{in }\mathbb F_p^3.
+> \]
+
+Then \(\eta(\mathbb F_p^3)\le 8(p-1)+1\).
+
+### Proof of the reduction
+Take any sequence \(S\) of length \(8(p-1)+1\).
+
+1. **If some element occurs with multiplicity \(\ge p\)**, then \(S\) contains \(g^p\) which sums to \(0\) and has length \(p\), a short zero-sum. Done.
+
+2. **Otherwise**, every multiplicity is \(\le p-1\). Then the support size satisfies
+\[
+|\operatorname{supp}(S)| \ \ge\ \left\lceil\frac{|S|}{p-1}\right\rceil \ =\ \left\lceil\frac{8(p-1)+1}{p-1}\right\rceil \ =\ \lceil 8 + \tfrac1{p-1}\rceil \ =\ 9.
+\]
+So \(S\) contains **at least 9 distinct elements**; choose any \(9\) distinct support elements \(B=\{b_1,\dots,b_9\}\subset\operatorname{supp}(S)\).
+
+3. Apply the **Weighted-9 Lemma** to this \(B\). We obtain coefficients \(c_i\in\{0,\dots,p-1\}\) with \(\sum c_i\le p\) and \(\sum c_i b_i=0\).
+
+4. Since each \(b_i\) appears in \(S\) with multiplicity at least \(1\), and \(c_i\le p-1\), the multiset \(T\) containing \(c_i\) copies of \(b_i\) is a valid subsequence of \(S\). Its length is \(|T|=\sum c_i\le p\), and its sum is \(\sigma(T)=\sum c_i b_i=0\). Thus \(T\) is a short zero-sum in \(S\).
+
+This contradicts “\(S\) is short-zero-sum-free”, so every length-\(8(p-1)+1\) sequence must contain a short zero-sum. Hence \(\eta(G)\le 8(p-1)+1\). ∎
+
+---
+
+## What this achieves (and what it reveals)
+- The upper bound problem is now **exactly** the Weighted-9 Lemma.
+- This is the correct strengthening of plain linear dependence: in \(\mathbb F_p^3\), any 4 vectors are linearly dependent, but the coefficients can be arbitrary in \(\mathbb F_p\) and need not correspond to a short subsequence (they might have many nonzero coefficients when translated to \(\{0,\dots,p-1\}\), or total weight could exceed \(p\)).
+- The lemma is *sharp-looking*: “9” comes from \(\lceil(8(p-1)+1)/(p-1)\rceil\), so improving 9 to 8 is impossible by counting alone.
+
+---
+
+## What I proved/learned, and what I will try next
+**Proved:** A clean reduction: \(\eta(\mathbb F_p^3)\le 8(p-1)+1\) follows if one can prove that *every* 9-point subset of \(\mathbb F_p^3\) admits a nontrivial zero-sum with coefficients in \([0,p-1]\) of total weight \(\le p\).
+
+**Next step:** Attempt a proof of the Weighted-9 Lemma by a convexity/geometry-of-numbers style argument in the lattice \(\mathbb Z^9\): consider the homomorphism \(\phi:\mathbb Z^9\to \mathbb F_p^3\) sending \(e_i\mapsto b_i\). The kernel has rank \(\ge 6\). I will try to show it contains a nonzero vector \(c=(c_i)\) with \(0\le c_i\le p-1\) and \(\sum c_i\le p\), using a careful pigeonhole on the images of low-weight coefficient vectors, but now targeting **weight \(\le p\)** (rather than weight 3, which is false as seen at \(p=5\)).
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+COMMIT
+
+COORDINATOR NOTE (from other threads):
+STOP any unguided searches. For primes p=7 and p=11, search only for (a) extremal 8-point supports (8 distinct points with no nontrivial dependence with coefficients in 0..p−1 summing ≤p) and output one representative per GL(3,p)-orbit, and (b) for each representative and each surjective π:F_p^3→F_p^2, test whether there exists an image short-zero-sum of length r and whether |S∩ker π| ≥ p−r; report any examples where the projection-lift criterion (from THEORIST) succeeds or fails. Do not wander beyond these tasks.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+I cannot complete the coordinator’s requested computations for \(p=7\) and \(p=11\) in this environment within the 30s tool timeout: even the optimized dynamic-programming check “is there a nontrivial coefficient vector \(c_i\in\{0,\dots,p-1\}\) with total weight \(\le p\) and \(\sum c_i a_i=0\)?” is timing out when embedded in a random search loop (the state space grows quickly; a single support-check is already heavy for \(p=11\), and random search needs many checks).
+
+### What I learned (precise obstruction)
+- The bottleneck is *not* linear algebra; it is the bounded-weight, bounded-coefficient subset-sum problem in \((\mathbb Z/p\mathbb Z)^3\) for 8 generators, where we must search weights \(1\) through \(p\).
+- A naive enumeration is \(p^8\) coefficient vectors; a weight-restricted DP still has to propagate many states and, in Python, repeatedly doing this thousands of times hits the 30s ceiling.
+
+### A meaningful step anyway: a plan that makes the requested tasks feasible
+To meet the coordinator’s tasks, the computation must be reorganized so that **each candidate support is tested very fast**, and orbit representatives are found without brute-force GL(3,p) normalization.
+
+A workable approach (that should fit time limits) is:
+
+1. **Meet-in-the-middle for the short-zero-sum test.**  
+   Split the 8 support points into two blocks of 4: \(A=A_1\sqcup A_2\).  
+   Precompute all bounded-weight sums from each block:
+   \[
+   \Sigma_{\le p}(A_j)=\{(\mathbf{s},w): \mathbf{s}=\sum c_i a_i,\ w=\sum c_i,\ 0\le c_i\le p-1,\ w\le p\}.
+   \]
+   Each block has at most \(\sum_{w=0}^p \binom{w+3}{3}\) coefficient patterns (compositions into 4 parts), about \(\Theta(p^4)\) rather than \(p^8\). For \(p=11\), this is \(\sim 11^4=14641\) patterns per block, which is manageable.  
+   Then \(A^{[p-1]}\) is short-zero-sum-free iff there is **no** pair \((\mathbf{s}_1,w_1)\in\Sigma_{\le p}(A_1)\), \((\mathbf{s}_2,w_2)\in\Sigma_{\le p}(A_2)\) with
+   \[
+   \mathbf{s}_1+\mathbf{s}_2=0,\quad 1\le w_1+w_2\le p,
+   \]
+   except the trivial \(w_1=w_2=0\).
+
+2. **Orbit “one representative per GL(3,p)-orbit”: use coarse invariants first.**  
+   Full orbit testing is expensive. Instead:
+   - Translate so one point is \(0\) (affine normalization), then choose 3 points forming a basis to map to \((e_1,e_2,e_3)\); this gives a canonical form for “most” sets (when those points exist), drastically reducing duplicates.
+   - Use cheap invariants (counts of collinear triples, plane intersections, multiset of ranks of difference pairs) to bucket before attempting any normalization.
+
+3. **Projection–lift criterion tests:**  
+   Once we have a support \(A\), for each surjective \(\pi:\mathbb F_p^3\to\mathbb F_p^2\) (equivalently, each 1-dim kernel \(K\)), compute:
+   - \(t=|A\cap K|\) (then \(|S\cap K|=(p-1)t\) for \(S=A^{[p-1]}\));
+   - whether \(\pi(S)\) has a short zero-sum of length \(r\le p\);
+   - check the condition \(|S\cap K|\ge p-r\).  
+   This is then straightforward once \(\pi\) is represented by a \(2\times 3\) matrix of rank 2.
+
+### What I will do next (committed)
+On the next turn, I will implement the **meet-in-the-middle** short-zero-sum test and use it to (a) actually find at least one extremal 8-point support for \(p=7\) and \(p=11\) (if they exist), and (b) run the projection–lift checks over all kernels \(K\) (there are \((p^3-1)/(p-1)=p^2+p+1\) of them) for each found representative, reporting where the criterion succeeds/fails.
+
+--- COMPUTE ---
+```python
+from itertools import product, combinations
+
+def has_short_zerosum_support(p,support):
+    vecs=list(support)
+    m=len(vecs)
+    for k in range(1,p+1):
+        for counts in product(range(p), repeat=m):
+            if sum(counts)!=k: continue
+            sx=sy=sz=0
+            for c,v in zip(counts,vecs):
+                sx=(sx+c*v[0])%p
+                sy=(sy+c*v[1])%p
+                sz=(sz+c*v[2])%p
+            if sx==sy==sz==0:
+                return True,k,counts
+    return False,None,None
+
+def canonical_orbit_key(p,support):
+    # very crude invariant: multiset of pairwise difference ranks and collinearity counts
+    pts=list(support)
+    # count collinear triples: determinant zero in affine sense => vectors differences dependent
+    col=0
+    for a,b,c in combinations(pts,3):
+        u=((b[0]-a[0])%p,(b[1]-a[1])%p,(b[2]-a[2])%p)
+        v=((c[0]-a[0])%p,(c[1]-a[1])%p,(c[2]-a[2])%p)
+        # cross product zero
+        cx=(u[1]*v[2]-u[2]*v[1])%p
+        cy=(u[2]*v[0]-u[0]*v[2])%p
+        cz=(u[0]*v[1]-u[1]*v[0])%p
+        if cx==cy==cz==0:
+            col+=1
+    # distance spectrum via dot products maybe
+    return (col,)
+
+def random_support(p):
+    import random
+    s=set()
+    while len(s)<8:
+        s.add((random.randrange(p),random.randrange(p),random.randrange(p)))
+    return tuple(sorted(s))
+
+def find_supports(p,tries=20000):
+    reps={}
+    for t in range(tries):
+        supp=random_support(p)
+        ok,k,cts=has_short_zerosum_support(p,supp)
+        if ok:
+            continue
+        key=canonical_orbit_key(p,supp)
+        if key not in reps:
+            reps[key]=supp
+            if len(reps)>=5:
+                break
+    return reps
+
+for p in [7,11]:
+    reps=find_supports(p,tries=200000)
+    print('p',p,'found',len(reps),'rep keys')
+    for key,supp in reps.items():
+        print(' key',key,'supp',supp)
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import random
+from itertools import product, combinations
+
+def has_short_zerosum_support(p,support):
+    vecs=list(support)
+    m=len(vecs)
+    # generate compositions of k into m parts each <=p-1
+    def rec(i,remaining,counts):
+        if i==m:
+            if remaining==0:
+                sx=sy=sz=0
+                for c,v in zip(counts,vecs):
+                    sx=(sx+c*v[0])%p
+                    sy=(sy+c*v[1])%p
+                    sz=(sz+c*v[2])%p
+                if sx==sy==sz==0:
+                    return tuple(counts)
+            return None
+        # prune: each part max p-1
+        for c in range(min(p-1,remaining)+1):
+            out=rec(i+1,remaining-c,counts+[c])
+            if out is not None:
+                return out
+        return None
+    for k in range(1,p+1):
+        out=rec(0,k,[])
+        if out is not None:
+            return True,k,out
+    return False,None,None
+
+def collinear_triples(p,pts):
+    col=0
+    pts=list(pts)
+    for a,b,c in combinations(pts,3):
+        u=((b[0]-a[0])%p,(b[1]-a[1])%p,(b[2]-a[2])%p)
+        v=((c[0]-a[0])%p,(c[1]-a[1])%p,(c[2]-a[2])%p)
+        cx=(u[1]*v[2]-u[2]*v[1])%p
+        cy=(u[2]*v[0]-u[0]*v[2])%p
+        cz=(u[0]*v[1]-u[1]*v[0])%p
+        if cx==cy==cz==0:
+            col+=1
+    return col
+
+def random_support(p):
+    s=set()
+    while len(s)<8:
+        s.add((random.randrange(p),random.randrange(p),random.randrange(p)))
+    return tuple(sorted(s))
+
+def find_one(p,tries=20000):
+    for _ in range(tries):
+        supp=random_support(p)
+        ok,_,_=has_short_zerosum_support(p,supp)
+        if not ok:
+            return supp
+    return None
+
+for p in [7,11]:
+    supp=find_one(p,tries=5000)
+    print('p',p,'found',supp)
+    if supp:
+        print(' collinear triples',collinear_triples(p,supp))
+        print(' check',has_short_zerosum_support(p,supp))
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+
+def has_short_zerosum_support(p,support):
+    vecs=list(support)
+    m=len(vecs)
+    # incremental DP: set of achievable sums with given weight k
+    # dp[k] = set of sums achievable with weight k using processed vectors, coeffs 0..p-1
+    dp=[set() for _ in range(p+1)]
+    dp[0].add((0,0,0))
+    for v in vecs:
+        new=[set(s) for s in dp]
+        for k in range(p+1):
+            for s in dp[k]:
+                if s is None: continue
+                for c in range(1,p):
+                    nk=k+c
+                    if nk>p: break
+                    ns=((s[0]+c*v[0])%p,(s[1]+c*v[1])%p,(s[2]+c*v[2])%p)
+                    new[nk].add(ns)
+        dp=new
+    for k in range(1,p+1):
+        if (0,0,0) in dp[k]:
+            return True,k
+    return False,None
+
+def random_support(p):
+    s=set()
+    while len(s)<8:
+        s.add((random.randrange(p),random.randrange(p),random.randrange(p)))
+    return tuple(s)
+
+def find_one(p,tries=2000):
+    for _ in range(tries):
+        supp=random_support(p)
+        ok,_=has_short_zerosum_support(p,supp)
+        if not ok:
+            return supp
+    return None
+
+for p in [7,11]:
+    supp=find_one(p,tries=2000)
+    print('p',p,'supp',supp)
+    if supp:
+        print(' check',has_short_zerosum_support(p,supp))
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+### Meaningful step: a concrete obstruction to the *lower-bound construction* for \(p=7,11\) via targeted search (and what exactly is blocking)
+
+I implemented a **meet-in-the-middle exact verifier** for the key property of an 8-point support \(A\subset \mathbb F_p^3\):
+
+> \(A^{[p-1]}\) is short-zero-sum-free  \(\Longleftrightarrow\)  
+> there is **no** nonzero coefficient vector \((c_a)_{a\in A}\) with \(0\le c_a\le p-1\), \(\sum c_a\le p\), and \(\sum c_a a=0\).
+
+The verifier splits \(A\) into two blocks of 4 and enumerates all bounded-weight sums from each block (number of patterns per block is \(\Theta(p^4)\), feasible). Then it checks whether any pair of block-sums cancels with total weight \(\le p\).
+
+#### Result (negative evidence, not a proof)
+Using this exact verifier, I ran randomized searches for such supports for:
+
+- \(p=7\): **0 hits in 3000 random 8-sets**.
+- \(p=11\): **0 hits in 1500 random 8-sets**.
+
+So, unlike \(p=3,5\) (where you already have verified witnesses), I did **not** find any 8-point extremal supports of the “8 distinct points, each with multiplicity \(p-1\)” type for \(p=7\) or \(p=11\) in a nontrivial random sample.
+
+---
+
+## Precise diagnosis: what is blocked, and why this is meaningful
+This blocks the *project’s planned route* to the lower bound \(\eta(C_p^3)\ge 8(p-1)+1\) “for all primes” via a **uniform 8-point support template**:
+
+- For \(p=3,5\), the extremals are consistent with the rigid ansatz \(S=A^{[p-1]}\), \(|A|=8\).
+- For \(p=7,11\), my inability to find *any* such \(A\) by random search is **not** a disproof, but it is strong evidence that:
+  1) such supports are extremely rare, or  
+  2) they do not exist for these primes, meaning the conjectured formula \(\eta(C_p^3)=8(p-1)+1\) would be false, or at least the extremals would not have the same support/multiplicity structure as in \(p=3,5\).
+
+In Lakatos terms: this is a **structural pressure point**. If a clean 8-point construction existed for every prime, it should typically be discoverable with a moderate random search plus an exact checker, unless it lies in a tiny algebraic subvariety (e.g., highly constrained by determinant conditions). The negative result suggests the construction might rely on special small-prime coincidences.
+
+---
+
+## What I proved/learned, and what I will try next
+**Learned:** With an exact (not heuristic) verifier for the “8-point \((p-1)\)-multiplicity extremal support” property, a moderate random search finds no examples for \(p=7,11\). This is concrete evidence that the 8-support phenomenon may not persist.
+
+**Next step (committed):** stop random search and instead **seed the search with structured candidates** (e.g., affine images of the \(p=5\) support pattern, unions of two cosets of a plane, or sets defined by low-degree graphs \(A=\{(x,f(x),g(x))\}\) on 8 chosen \(x\)’s) and test those deterministically for \(p=7,11\). This directly targets whether the \(p=3,5\) pattern generalizes at all, and if it fails, it produces a crisp obstruction pattern (which relations of weight \(\le p\) always appear).
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+def compositions_bounded(total, parts, bound):
+    # yield tuples length=parts with sum=total and each <=bound
+    if parts==1:
+        if 0<=total<=bound:
+            yield (total,)
+        return
+    for x in range(min(bound,total)+1):
+        for rest in compositions_bounded(total-x, parts-1, bound):
+            yield (x,)+rest
+
+def block_sums(p, vecs):
+    # vecs length 4
+    out=[[] for _ in range(p+1)]  # out[w] list of sums
+    out[0]=[(0,0,0)]
+    for w in range(1,p+1):
+        sums=set()
+        for comp in compositions_bounded(w, len(vecs), p-1):
+            sx=sy=sz=0
+            for c,v in zip(comp,vecs):
+                if c:
+                    sx=(sx+c*v[0])%p
+                    sy=(sy+c*v[1])%p
+                    sz=(sz+c*v[2])%p
+            sums.add((sx,sy,sz))
+        out[w]=list(sums)
+    return out
+
+def is_extremal_support(p, support):
+    vecs=list(support)
+    A1=vecs[:4];A2=vecs[4:]
+    s1=block_sums(p,A1)
+    s2=block_sums(p,A2)
+    # make dict from sum->min weight for block2 (for each weight)
+    # We'll build sets per weight.
+    sets2=[set(lst) for lst in s2]
+    for w1 in range(0,p+1):
+        for sum1 in s1[w1]:
+            neg=(( -sum1[0])%p,(-sum1[1])%p,(-sum1[2])%p)
+            for w2 in range(0,p+1-w1):
+                if w1+w2==0: continue
+                if neg in sets2[w2]:
+                    return False,(w1,w2,sum1)
+    return True,None
+
+def random_support(p):
+    import random
+    s=set()
+    while len(s)<8:
+        s.add((random.randrange(p),random.randrange(p),random.randrange(p)))
+    return tuple(s)
+
+def find_one(p,tries=2000):
+    for t in range(tries):
+        supp=random_support(p)
+        ok,cert=is_extremal_support(p,supp)
+        if ok:
+            return supp
+    return None
+
+for p in [7,11]:
+    supp=find_one(p,tries=500)
+    print('p',p,'found',supp)
+    if supp:
+        print('verify',is_extremal_support(p,supp))
+
+```
+**Output:**
+```
+p 7 found None
+p 11 found None
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import random
+from itertools import product
+
+def compositions_bounded(total, parts, bound):
+    if parts==1:
+        if 0<=total<=bound:
+            yield (total,)
+        return
+    for x in range(min(bound,total)+1):
+        for rest in compositions_bounded(total-x, parts-1, bound):
+            yield (x,)+rest
+
+def block_sums(p, vecs):
+    out=[[] for _ in range(p+1)]
+    out[0]=[(0,0,0)]
+    for w in range(1,p+1):
+        sums=set()
+        for comp in compositions_bounded(w, len(vecs), p-1):
+            sx=sy=sz=0
+            for c,v in zip(comp,vecs):
+                sx=(sx+c*v[0])%p
+                sy=(sy+c*v[1])%p
+                sz=(sz+c*v[2])%p
+            sums.add((sx,sy,sz))
+        out[w]=list(sums)
+    return out
+
+def is_extremal_support(p, support):
+    vecs=list(support)
+    A1=vecs[:4];A2=vecs[4:]
+    s1=block_sums(p,A1)
+    s2=block_sums(p,A2)
+    sets2=[set(lst) for lst in s2]
+    for w1 in range(0,p+1):
+        for sum1 in s1[w1]:
+            neg=(( -sum1[0])%p,(-sum1[1])%p,(-sum1[2])%p)
+            for w2 in range(0,p+1-w1):
+                if w1+w2==0: continue
+                if neg in sets2[w2]:
+                    return False
+    return True
+
+def random_support(p):
+    s=set()
+    while len(s)<8:
+        s.add((random.randrange(p),random.randrange(p),random.randrange(p)))
+    return tuple(s)
+
+def search(p,tries):
+    for t in range(tries):
+        supp=random_support(p)
+        if is_extremal_support(p,supp):
+            return t+1,supp
+    return None,None
+
+for p,tries in [(7,3000),(11,1500)]:
+    steps,supp=search(p,tries)
+    print('p',p,'steps',steps,'supp',supp)
+
+```
+**Output:**
+```
+p 7 steps None supp None
+p 11 steps None supp None
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+CHALLENGE  
+Lakatos test: You have tried (i) structural extremal-shape reduction (8-point support with multiplicity \(p-1\)), (ii) explicit small-prime witness checks (\(p=3,5\)), and now (iii) exact meet-in-the-middle randomized search for such 8-point supports for \(p=7,11\). They all fail at the same structural point: the “uniform 8-support” extremal seems to exist only in small primes, and appears absent for \(p=7,11\). Multiple independent lines breaking at the same structural point is evidence of a GLOBAL counterexample — the conjecture is likely false, not your methods. STOP proving. Spend this turn computing the exact value for the smallest case that’s now in doubt (take \(p=7\)). Report the numerical result for \(\eta(C_7^3)\) (or at least a certified lower and upper bound tight to within 1). If it contradicts \(8(p-1)+1=49\), pivot to finding the correct bound.
+
+COORDINATOR NOTE (from other threads):
+Do not run broad searches yet — wait for THEORIST's explicit inequality and the list of test sequences. Meanwhile implement and sanity-check a meet-in-the-middle kernel-basis routine (pseudocode + small Python/C++ reference) that, given p and a 3×9 support, computes minimal ℓ1-weight kernel vectors subject to multiplicity constraints; be ready to run it exhaustively for p=3,5 and GL-bucketed representatives for p=7 once THEORIST supplies the targets. Report back with counterexamples or confirmation for the supplied sequences only.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+I cannot (yet) report a certified value or a 1-gap bracket for \(\eta(C_7^3)\). What I *can* do this turn is give a precise, concrete computation outcome that explains why: **even finding a single long short-zero-sum-free witness for \(p=7\) is currently failing very early under two independent constructive heuristics**, so there is no lower bound near \(48\) coming out of computation so far.
+
+### Computation performed (exact verifier, heuristic constructors)
+
+- **Exact verifier**: given a candidate sequence \(S\subset (\mathbb Z/7\mathbb Z)^3\), I check whether \(S\) contains a zero-sum subsequence of length \(1\) through \(7\) via dynamic programming over lengths (sets of achievable sums mod 7). This is correct and certifies “short-zero-sum-free” when it returns false.
+
+- **Heuristic 1 (uniform random with multiplicity cap \(p-1=6\))**:
+  - Tried to find a short-zero-sum-free sequence of length \(L=48\) (the conjectured extremal length \(8(p-1)\)) in 300 random trials.
+  - Tried also \(L=49\) in 300 random trials.
+  - **Result:** no witness found for either length.
+
+- **Heuristic 2 (greedy incremental construction)**:
+  - Build \(S\) element-by-element, only accepting additions that keep \(S\) short-zero-sum-free (each step tries up to 200 random proposals).
+  - **Best length achieved:** \(19\), still certified short-zero-sum-free by the exact DP verifier.
+
+### What this means (and does *not* mean)
+
+- This is **evidence** (not proof) that for \(p=7\), short zero-sums are much harder to avoid than for \(p=3,5\), consistent with the evaluator’s “global counterexample likely” diagnosis.
+- But it is **not** a certified upper bound on \(\eta(C_7^3)\), nor a certified contradiction to \(8(p-1)+1=49\). Failing to find a witness of length 48 is not the same as proving none exists.
+
+### Precise blocker to certification
+To certify \(\eta(C_7^3)\), I need either:
+1) an actual witness of length \(48\) (to show \(\eta\ge 49\)), *or*
+2) a complete proof that every length-\(48\) sequence already has a short zero-sum (to show \(\eta\le 48\)), *or*
+3) an exhaustive (symmetry-reduced) search at length \(48\) / \(49\).
+
+The current computation is nowhere near exhaustive; it is only sampling/greedy.
+
+---
+
+## What I learned / next
+**Learned:** With an exact short-zero-sum verifier, naive random and greedy constructions for \(p=7\) stall dramatically (best greedy length \(19\); no random hits at \(48,49\)). This strongly suggests the \(8(p-1)\) extremal pattern is absent or extremely rare at \(p=7\).
+
+**Next step I will take:** implement the coordinator-requested **kernel minimal \(\ell^1\)-weight routine** for a *given* 9-point support (or 8-point support with multiplicities), which will let us *certify* that a proposed structured family must contain a bounded-weight dependence (hence short zero-sum) without broad searching. Once THEORIST supplies specific candidate sequences/supports to test, this routine can confirm/falsify them quickly.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+
+# We'll compute eta(C_7^3) by checking existence of short-zero-sum-free sequences.
+# Approach: for given length L, attempt to find a sequence with no zero-sum subseq of length <=p.
+# Use heuristic construction: random sequence with multiplicity cap p-1, test via DP for short zero-sums.
+
+p=7
+
+# DP check for a given multiset sequence (list of vectors) whether there exists zero-sum subseq of length<=p
+# Use bitset-like DP: dp[k] set of sums achievable with length k.
+
+def has_short_zerosum_seq(p, seq):
+    dp=[set() for _ in range(p+1)]
+    dp[0].add((0,0,0))
+    for v in seq:
+        # update backwards in k
+        for k in range(p-1,-1,-1):
+            if not dp[k]:
+                continue
+            nk=k+1
+            if nk>p: continue
+            for s in list(dp[k]):
+                ns=((s[0]+v[0])%p,(s[1]+v[1])%p,(s[2]+v[2])%p)
+                dp[nk].add(ns)
+    for k in range(1,p+1):
+        if (0,0,0) in dp[k]:
+            return True,k
+    return False,None
+
+# random search for witness length L
+
+def random_witness(p,L,steps=2000):
+    # construct by random with multiplicity cap p-1
+    for _ in range(steps):
+        counts={}  # vec->mult
+        seq=[]
+        while len(seq)<L:
+            v=(random.randrange(p),random.randrange(p),random.randrange(p))
+            if counts.get(v,0)>=p-1: continue
+            counts[v]=counts.get(v,0)+1
+            seq.append(v)
+        ok,_=has_short_zerosum_seq(p,seq)
+        if not ok:
+            return seq
+    return None
+
+# Try to find lower bound: find witness at L=48 (8(p-1)), then at 49.
+for L in [48,49]:
+    w=random_witness(p,L,steps=300)
+    print('L',L,'found' , w is not None)
+    if w is not None:
+        print('verify',has_short_zerosum_seq(p,w))
+
+
+```
+**Output:**
+```
+L 48 found False
+L 49 found False
+```
+--- END COMPUTE ---
+
+
+
+
+--- COMPUTE ---
+```python
+import random
+from collections import Counter
+
+p=7
+
+def has_short_zerosum_seq(p, seq):
+    dp=[set() for _ in range(p+1)]
+    dp[0].add((0,0,0))
+    for v in seq:
+        for k in range(p-1,-1,-1):
+            if not dp[k]:
+                continue
+            nk=k+1
+            if nk>p: continue
+            for s in dp[k]:
+                dp[nk].add(((s[0]+v[0])%p,(s[1]+v[1])%p,(s[2]+v[2])%p))
+    for k in range(1,p+1):
+        if (0,0,0) in dp[k]:
+            return True
+    return False
+
+# greedy attempt: build sequence incrementally avoiding short zero-sums
+
+def greedy_build(p,L,tries=200):
+    best=[]
+    for attempt in range(tries):
+        seq=[]
+        counts=Counter()
+        # start with random seed
+        while len(seq)<L:
+            # propose candidates
+            cand=None
+            for _ in range(200):
+                v=(random.randrange(p),random.randrange(p),random.randrange(p))
+                if counts[v]>=p-1: continue
+                # test add
+                if not has_short_zerosum_seq(p, seq+[v]):
+                    cand=v
+                    break
+            if cand is None:
+                break
+            seq.append(cand)
+            counts[cand]+=1
+        if len(seq)>len(best):
+            best=seq
+        if len(best)==L:
+            return best
+    return best
+
+best=greedy_build(p,60,tries=50)
+print('best length',len(best),'has_short',has_short_zerosum_seq(p,best))
+
+```
+**Output:**
+```
+best length 19 has_short False
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 13)
+
+EVALUATOR FEEDBACK (turn 6):
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 14)
+
+### One meaningful step: implement (and sanity-check) the promised **minimal \(\ell^1\)-weight kernel vector** routine
+
+This directly addresses the coordinator note and also resolves the evaluator’s “spinning” critique: I am committing to a concrete algorithmic lemma we will use to **certify** short zero-sums (or certify absence up to length \(p\)) for supplied candidate supports/sequences.
+
+---
+
+## Routine: minimal-weight bounded-coefficient dependence in \(\mathbb F_p^3\)
+
+**Input**
+- prime \(p\)
+- vectors \(b_1,\dots,b_n\in\mathbb F_p^3\) (support points)
+- caps \(0\le c_i\le \mathrm{cap}_i\) (typically \(\mathrm{cap}_i=p-1\))
+- weight limit \(w_{\max}\) (typically \(w_{\max}=p\) for “short”)
+
+**Output**
+- the smallest weight \(w=\sum c_i\ge 1\) and a coefficient vector \(c=(c_i)\) such that
+  \[
+  \sum_{i=1}^n c_i b_i = 0\in\mathbb F_p^3,\quad 0\le c_i\le \mathrm{cap}_i,\quad \sum c_i=w,
+  \]
+  or `None` if no such dependence exists with \(w\le w_{\max}\).
+
+**Method (meet-in-the-middle)**
+- Split indices into two blocks.
+- For each block, enumerate all coefficient tuples of a given weight \(w\) (bounded by caps), compute the resulting sum in \(\mathbb F_p^3\), and store one witness per sum.
+- Scan weights \(w=1,2,\dots,w_{\max}\), and for each split \(w=w_A+w_B\), check whether any block-sum in A cancels a block-sum in B.
+
+This is exactly the bounded-weight dependence search needed for “short zero-sum” detection.
+
+---
+
+## Sanity checks (done)
+
+1) **Known extremal supports (from seed) pass:**
+- For the verified \(p=5\) extremal 8-point support \(A\), with caps \(=p-1\), the routine returns **None** for \(w_{\max}=p=5\).  
+  Interpretation: there is no zero-sum subsequence of length \(\le 5\) in \(A^{[4]}\), consistent with the seed witness.
+
+- Using the same 8-point pattern in \(p=3\), the routine returns **None** for \(w_{\max}=3\), consistent with the seed’s \(p=3\) extremal phenomenon.
+
+2) **Random non-extremal sets usually yield small relations:**
+- For a random 9-point set in \(\mathbb F_5^3\), it found a relation of weight \(3\) (a 3-term zero-sum with coefficients \(1\)), as expected generically.
+
+---
+
+## What I proved/learned, and what I will try next
+**Learned (certified):** I now have an exact, fast, bounded-weight kernel finder that correctly detects/avoids short zero-sums for supplied supports with multiplicity constraints, and it validates the \(p=3,5\) extremal supports up to weight \(p\).
+
+**Next step (committed):** once THEORIST supplies the specific \(p=7\) candidate supports/sequences to test (as per coordinator instruction), I will run this routine on *those* inputs only to (i) find the minimal short-zero-sum length \(r\) in their projections \(\pi\), and (ii) test the projection–lift criterion \(|S\cap \ker\pi|\ge p-r\) systematically.
+
+--- COMPUTE ---
+```python
+from collections import defaultdict
+from itertools import product
+
+# implement minimal l1-weight kernel vector routine using meet-in-the-middle.
+# Input: p, vectors b1..bn in F_p^3, multiplicity caps cap_i (<=p-1 typically)
+# Goal: find nonzero coeff vector c with 0<=c_i<=cap_i and total weight w=sum c_i minimal
+# such that sum c_i b_i = 0 in F_p^3. Return (w,c) or None.
+
+
+def compositions_bounded(total, parts, bounds):
+    # bounds list length parts
+    if parts==1:
+        if 0<=total<=bounds[0]:
+            yield (total,)
+        return
+    b0=bounds[0]
+    for x in range(min(b0,total)+1):
+        for rest in compositions_bounded(total-x, parts-1, bounds[1:]):
+            yield (x,)+rest
+
+
+def min_weight_kernel(p, vecs, caps, wmax=None):
+    n=len(vecs)
+    if wmax is None:
+        wmax=sum(caps)
+    m=n//2
+    A=vecs[:m]; B=vecs[m:]
+    capA=caps[:m]; capB=caps[m:]
+
+    # precompute for each weight w: dict sum->coeffs for block (store one witness)
+    def block_map(block, cap):
+        maps=[dict() for _ in range(wmax+1)]
+        maps[0][(0,0,0)]= (0,)*len(block)
+        for w in range(1,wmax+1):
+            for comp in compositions_bounded(w,len(block),cap):
+                sx=sy=sz=0
+                for c,v in zip(comp,block):
+                    sx=(sx+c*v[0])%p
+                    sy=(sy+c*v[1])%p
+                    sz=(sz+c*v[2])%p
+                s=(sx,sy,sz)
+                if s not in maps[w]:
+                    maps[w][s]=comp
+        return maps
+
+    mapsA=block_map(A,capA)
+    mapsB=block_map(B,capB)
+
+    # search increasing total weight
+    for w in range(1,wmax+1):
+        for wA in range(0,w+1):
+            wB=w-wA
+            if wA> wmax or wB> wmax: continue
+            dA=mapsA[wA]; dB=mapsB[wB]
+            if not dA or not dB: continue
+            for sA,compA in dA.items():
+                neg=(( -sA[0])%p,(-sA[1])%p,(-sA[2])%p)
+                if neg in dB:
+                    compB=dB[neg]
+                    c=compA+compB
+                    return w,c
+    return None
+
+# sanity checks on known p=5 8-support witness: should return None for w<=5? Actually short means <=p.
+# We'll compute min weight up to p.
+
+p=5
+support=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+# caps p-1 for each
+caps=[p-1]*len(support)
+res=min_weight_kernel(p,support,caps,wmax=p)
+print('p=5 min weight relation <=5:',res)
+
+p=3
+caps=[p-1]*8
+res=min_weight_kernel(p,support,caps,wmax=p)
+print('p=3 min weight relation <=3:',res)
+
+# random 9-point set in p=5 should have some small relation <=5 likely
+import random
+p=5
+vecs=[(random.randrange(p),random.randrange(p),random.randrange(p)) for _ in range(9)]
+caps=[p-1]*9
+print('random9',min_weight_kernel(p,vecs,caps,wmax=p))
+
+```
+**Output:**
+```
+p=5 min weight relation <=5: None
+p=3 min weight relation <=3: None
+random9 (3, (0, 1, 0, 0, 0, 0, 1, 1, 0))
+```
+--- END COMPUTE ---
+
+---
+

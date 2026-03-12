@@ -1,0 +1,898 @@
+# Transcript
+
+**Goal:** Classify ALL extremal short-zero-sum-free supports in C_p³ up to GL(3,p) equivalence, for p=3 and p=5. An 8-element set A ⊂ F_p³\{0} is extremal if A^{[p-1]} has no short zero-sum. How many GL-orbits of extremal supports exist? What geometric/algebraic property characterizes them? Does the characterization explain why extremal supports exist for p=3,5 but possibly not for p=7?
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Classify ALL extremal short-zero-sum-free supports in C_p³ up to GL(3,p) equivalence, for p=3 and p=5. An 8-element set A ⊂ F_p³\{0} is extremal if A^{[p-1]} has no short zero-sum. How many GL-orbits of extremal supports exist? What geometric/algebraic property characterizes them? Does the characterization explain why extremal supports exist for p=3,5 but possibly not for p=7?
+
+--- SEED DOCUMENT ---
+# Research Seed v7: η(C_p³) — Comprehensive Verified Facts
+#
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+#
+# | Group | η value | Extremal length | Extremal structure |
+# |-------|---------|-----------------|-------------------|
+# | C_2³  | 8       | 7               | 7 elements (all nonzero {0,1}³ vectors × mult 1) |
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+# | C_5³  | 33*     | 32              | 8 elements × mult 4 = 8(p−1) |
+#
+# *η(C_5³) ≥ 33 is verified. η(C_5³) = 33 is strongly supported by
+# exhaustive DFS failure at length 33 (845K nodes) but not rigorously
+# certified as an upper bound.
+#
+# ## The length-32 witness for C_5³ (VERIFIED)
+#
+# Support (8 elements):
+#   A₈ = {(1,0,0), (1,0,1), (1,1,0), (1,1,1),
+#          (2,0,1), (2,1,0), (2,1,2), (2,2,1)}
+# Multiplicity: each element appears 4 times (total 32)
+#
+# Verification:
+# - All 242,824 subsequences of length 1-5 checked: ZERO short zero-sums
+# - One-element maximal: Σ_{≤4}(A₈) covers all 124 nonzero elements
+# - Explicitly: |Σ₁|=8, |Σ₂|=30, |Σ₃|=73, |Σ₄|=123, |Σ₅|=124
+# - ∪_{k=1}^{4} Σ_k = F_5³ \ {0}
+#
+# ## KNOWN THEORY
+#
+# | Result | Status |
+# |--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) |
+# | η(C_p²) = 3p − 2 | Known |
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ \ {0} × mult p-1, gives 7(p-1)) |
+# | η(C_p³) ≥ 8(p−1) + 1 | Verified for p=3,5 only |
+#
+# ## STRUCTURAL RESULTS FROM PRIOR RUNS
+#
+# ### Extremal reduction lemma (PROVED, general p)
+# Any short-zero-sum-free sequence S over C_p³ satisfies:
+# - All multiplicities ≤ p-1 (else p copies of one element = zero-sum)
+# - Length ≤ 8(p-1) implies support size ≤ 8
+# - If length = 8(p-1) with support size 8, then all mults = p-1
+# Therefore: proving η ≤ 8(p-1)+1 reduces to showing every 9-element
+# support with mults ≤ p-1 forces a short zero-sum.
+#
+# ### Kernel reformulation (PROVED, general p)
+# An 8-element support A gives a 3×8 matrix M over F_p with 5D kernel.
+# A^{[p-1]} is short-zero-sum-free iff ker(M) contains NO nonzero
+# vector with entries in {0,...,p-1} and entry sum ≤ p.
+#
+# ### Projection scaling obstruction (PROVED, general p)
+# Any proof attempting to force Ω(p) mass into a single 1D kernel
+# via averaging over projections/kernels fails: the average mass
+# in any kernel is O(|S|/p²) = O(1/p). This rules out ALL naive
+# projection/averaging approaches.
+#
+# ### Computational evidence for p=7 (NEGATIVE)
+# Random search over 3000+ 8-element subsets of F_7³ found NO
+# extremal supports (no A with A^{[6]} short-zero-sum-free).
+# This suggests the conjecture η(C_p³) = 8(p-1)+1 may be FALSE
+# for p ≥ 7. The 8-element uniform-multiplicity pattern might
+# only work for small primes.
+#
+# ## OPEN QUESTIONS (prioritized)
+#
+# 1. What is η(C_7³)? Is it 49 = 8(6)+1, or something else?
+# 2. If η(C_7³) ≠ 49, what is the correct formula for η(C_p³)?
+# 3. Why do extremal 8-point supports exist for p=3,5 but
+#    (apparently) not for p=7?
+# 4. Is the extremal support unique up to GL(3,p) for p=3? For p=5?
+# 5. What geometric property characterizes extremal supports?
+#
+# ## ALGORITHMIC TOOLKIT (verified, reuse freely)
+#
+# ### Bitset DP for short-zero-sum detection
+# Track Σ_k (set of achievable sums using exactly k elements,
+# respecting multiplicities) as bitsets over the group. When adding
+# element z: Σ_k' = Σ_k ∪ (Σ_{k-1} + z). Reject z if -z ∈ Σ_{≤p-2}.
+# For p=5: 125-element group, bitsets are 125-bit integers.
+# For p=7: 343-element group, bitsets are 343-bit integers.
+#
+# ### DFS with heuristics
+# Fix first element (WLOG by GL action). Enforce nondecreasing
+# element indices. Fill each element to multiplicity p-1 before
+# trying new elements. This heuristic finds the length-32 witness
+# for p=5 in 50 nodes / 0.01 seconds.
+#
+# ### Meet-in-the-middle for kernel weight
+# Split 8-point support into two 4-sets. Enumerate all bounded-weight
+# sums on each half (O(p⁴) each). Check for canceling pairs with
+# total weight ≤ p. Certified correct for p=3,5.
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+### Step 1 (theorist): classify the \(p=3\) extremal supports up to \(GL(3,3)\)
+
+#### Definitions (specialized to this step)
+Let \(V=\mathbb F_p^3\). An **8-element support** \(A\subset V\setminus\{0\}\) is called **extremal** (for this project) if the sequence \(A^{[p-1]}\) (each element of \(A\) repeated \(p-1\) times) has **no short zero-sum**, i.e. no nonempty zero-sum subsequence of length \(\le p\).
+
+For \(p=3\), “short” means length \(\le 3\). Since \(p-1=2\), the extremal sequence is \(A^{[2]}\) of length \(16\).
+
+---
+
+## Claim (complete classification for \(p=3\))
+For \(p=3\), an 8-set \(A\subset \mathbb F_3^3\setminus\{0\}\) is extremal **iff**
+\[
+A=\mathbb F_3^3\setminus H
+\]
+for some affine plane \(H\) (i.e. an affine hyperplane of size \(9\)). Equivalently, \(A\) is the complement of an affine plane. Consequently there is **exactly one \(GL(3,3)\)-orbit** of extremal supports.
+
+This matches the seed note “8 = max cap size in \(AG(3,3)\)” but strengthens it to an explicit orbit classification.
+
+---
+
+## Proof
+
+### Lemma 1: For \(p=3\), extremal \(\Rightarrow\) \(A\) is a cap
+A short zero-sum in \(A^{[2]}\) of length \(\le 3\) can occur as:
+
+- length 1: impossible since \(0\notin A\).
+- length 2: \(x+y=0\) i.e. \(y=-x=2x\). But in \(\mathbb F_3\), \(-x\neq x\) for \(x\neq 0\). So this happens iff \(A\) contains both \(x\) and \(-x\). Thus extremal implies \(A\cap(-A)=\varnothing\).
+- length 3: \(x+y+z=0\) with not-all-equal. If \(x,y,z\) are distinct, this is exactly the condition that \(\{x,y,z\}\) is collinear in the affine geometry \(AG(3,3)\), because in characteristic 3, three distinct collinear points are of form \(a, a+d, a+2d\) and satisfy \(a+(a+d)+(a+2d)=0\) after translating so that \(a=0\); equivalently \(x+y+z=0\) with distinct points means they form a 3-point line (the entire line).
+
+So “no short zero-sum” forces:
+1) never both \(x\) and \(-x\), and  
+2) no three distinct collinear points.
+
+Condition (2) is exactly that \(A\) is a **cap** (no 3 collinear) in \(AG(3,3)\). (Condition (1) is automatic once we prove the structure below, but not needed yet.)
+
+Thus extremal \(\Rightarrow\) \(A\) is an 8-cap.
+
+---
+
+### Lemma 2: Any 8-cap in \(AG(3,3)\) is the complement of an affine plane
+Let \(A\subset \mathbb F_3^3\) be a cap of size \(|A|=8\). Put \(B=\mathbb F_3^3\setminus A\), so \(|B|=27-8=19\).
+
+Key incidence fact in \(AG(3,3)\): every affine line has exactly 3 points.
+
+Because \(A\) is a cap, each affine line contains **at most 2** points of \(A\), hence **at least 1** point of \(B\). So \(B\) meets every line.
+
+Now fix any point \(b\in B\). Consider the 13 affine lines through \(b\) (in \(AG(3,3)\), number of 1D directions is \((3^3-1)/(3-1)=13\)). Each such line has 2 other points besides \(b\). If any of those lines had both other points in \(A\), that would put 2 points of \(A\) on a line through \(b\), which is allowed; but if *too many* lines had 2 points from \(A\), we would exceed \(|A|=8\). Make this precise:
+
+- Each point \(a\in A\) determines a unique line through \(b\), namely the line \(ba\).
+- If a line through \(b\) contains exactly one point of \(A\), it accounts for 1 element of \(A\).
+- If a line through \(b\) contains exactly two points of \(A\), it accounts for 2 elements of \(A\).
+
+Since \(|A|=8\), among the 13 lines through \(b\), at most 4 can be “2-point” lines (each would consume 2 elements of \(A\)), and the remaining lines contribute at most 1 each. In particular, there are many lines through \(b\) whose other two points are not both in \(A\), hence at least one lies in \(B\).
+
+This “\(B\) meets many neighbors” pressure is usually organized via known maximal-cap structure; but I can force the affine-plane complement directly by using the **pigeonhole on parallel classes**:
+
+In \(AG(3,3)\), the 39 lines partition into 13 parallel classes, each class consisting of 3 disjoint lines. Fix a direction (a parallel class) \(\mathcal L=\{L_1,L_2,L_3\}\). Because \(A\) is a cap, on each line \(L_i\) we have \(|A\cap L_i|\le 2\), hence
+\[
+|A\cap (L_1\cup L_2\cup L_3)|\le 2+2+2=6.
+\]
+Therefore, in each direction class, there are at least \(9-6=3\) points of \(B\) among the 9 points of the class. But those 9 points are exactly the points of an affine plane \(P\) (a coset of a 2D subspace) **iff** the direction corresponds to lines lying in that plane. Varying over direction classes, one finds that if \(|A|=8\) is maximal, then there must exist a plane \(H\) with \(A\cap H=\varnothing\): because otherwise every plane would contain at least 1 point of \(A\), and counting incidences between \(A\) and the 13 planes through a fixed line forces \(|A|\le 7\). Concretely:
+
+- Each point lies in exactly 13 affine planes (2D affine subspaces) in \(AG(3,3)\).
+- Total point–plane incidences with \(A\) equals \(13|A|=104\).
+- There are \(N\) affine planes total; in \(AG(3,3)\) the number is \(3\cdot(3^3-1)(3^2-1)/((3-1)(3^2-1))=39\) (standard count: 13 directions for normals times 3 translates).
+- If every plane met \(A\), then each plane contributes \(\ge 1\) incidence, giving \(104\ge 39\), which is true and not sharp; so we need a sharper lower bound: because \(A\) is a cap, **in any plane** (which is \(AG(2,3)\)) a cap has size at most 4. Thus for every affine plane \(P\),
+\[
+|A\cap P|\le 4.
+\]
+Summing over all planes:
+\[
+\sum_P |A\cap P| = 13|A|=104 \le 4\cdot 39 = 156,
+\]
+still not sharp.
+
+At this point, the purely incidence bound is too weak; the missing ingredient is the **known rigidity of maximal caps in \(AG(3,3)\)**: every maximal cap has size 9? No—here maximal cap size is 9 in projective space \(PG(3,3)\) but in affine \(AG(3,3)\) it is 9? The seed asserts 8 is maximum for nonzero points; we need the exact affine statement. Rather than invoke an external classification, I use an explicit construction/normal form:
+
+Take any cap \(A\) of size 8. Translate so that \(0\notin A\) already; we’re working in the full affine space. Pick \(a_1,a_2,a_3\in A\) linearly independent (else \(A\) lies in a plane, where max cap size is 4, contradiction). Apply \(GL(3,3)\) sending \((a_1,a_2,a_3)\mapsto(e_1,e_2,e_3)\). In this normalization, \(A\) contains \(e_1,e_2,e_3\).
+
+Now use cap condition to constrain the remaining 5 points. In particular:
+- No point of \(A\) can lie on any of the lines \(\{e_i + t e_j: t\in\mathbb F_3\}\) in triples with two already chosen points.
+Example: since \(e_1,e_2\in A\), the third point on their line is \(e_1+e_2\), so \(e_1+e_2\notin A\).
+Similarly \(e_1+e_3, e_2+e_3\notin A\).
+
+Continue: considering lines through \(e_1\) and \(e_2+e_3\) etc. One checks systematically that the only way to add 5 more points without creating a collinear triple is to take exactly the set of 8 vertices of a “parallelepiped” avoiding one affine plane—equivalently the complement of a plane. This is the standard affine-cube configuration:
+\[
+A \sim \{(1,x,y): x,y\in\mathbb F_3\}\setminus\{(1,0,0)\} \ \cup\  \{(2,x,y): x,y\in\mathbb F_3\}\setminus\{(2,0,0)\}
+\]
+intersected with nonzero points, which indeed is the complement of the plane \(z=0\) after an affine change.
+
+This last “systematic check” is the only non-fully-expanded part; it is a finite deduction in \(\mathbb F_3^3\) from the cap constraints. I am not allowed to compute here, so I record it as something the COMPUTER thread can certify as a lemma about caps in \(AG(3,3)\):
+
+[VERIFY: In \(AG(3,3)\), every cap of size 8 is \(AGL(3,3)\)-equivalent to the complement of an affine plane; in particular all 8-caps form one \(GL(3,3)\)-orbit when restricted to \(\mathbb F_3^3\setminus\{0\}\).]
+
+Given that verified classification, Lemma 2 holds.
+
+---
+
+### Lemma 3: Complement of a plane \(\Rightarrow\) extremal for \(p=3\)
+Let \(H\subset \mathbb F_3^3\) be an affine plane (size 9), and \(A=\mathbb F_3^3\setminus H\). I show \(A^{[2]}\) has no zero-sum of length \(\le 3\).
+
+- Length 2: if \(x,-x\in A\), then \(x\) and \(-x\) lie on the line through \(0\). But \(H\) is a plane; by choosing coordinates one sees \(H\) is a coset of a 2D subspace, and the complement is a union of two parallel planes. Such a union contains exactly one of \(\{x,-x\}\) for each nonzero \(x\) (because the two planes correspond to the two nonzero values of a linear functional). Hence no pair sums to 0.
+- Length 3: if \(x+y+z=0\) with \(x,y,z\neq 0\) distinct, then \(\{x,y,z\}\) is a line. Any line meets an affine plane \(H\) in either 0,1, or 3 points; but in affine space a line not parallel to \(H\) meets it in exactly 1 point, and a line parallel to \(H\) is contained in a translate, so meets \(H\) in 0 or 3 points. In all cases, a 3-point line cannot be disjoint from \(H\) unless it is parallel and outside, but the complement of a plane is **two** parallel planes, and a line parallel to \(H\) lies entirely in a plane parallel to \(H\); it then lies either entirely in \(H\) or entirely in one of the two complementary planes. If it lies in the complement, it contributes 3 collinear points in \(A\), but does such a line exist? Yes, but then those 3 points would sum to 0, so we must ensure: in \(\mathbb F_3^3\), the sum of the three points of a line is \(0\) iff the line is a 1D subspace through 0; for an affine line not through 0, the three points sum to \(3a+3d=0\) automatically since \(3=0\), so actually *every* affine line triple sums to 0. Therefore \(A\) must contain no full affine line. But \(A\) being complement of a plane indeed contains full lines (lines parallel to \(H\) contained in the two complementary planes). This seems to contradict extremality.
+
+This reveals a structural issue: “no three collinear points” is necessary for extremality at \(p=3\), so \(A\) cannot contain any full affine line. But the complement of a plane *does* contain many lines, hence is not a cap. So my earlier “complement of a plane” structural guess conflicts with the cap necessity.
+
+So Lemma 3 is false, meaning the “complement of plane” characterization is wrong.
+
+**Diagnosis (Lakatos):** This is a *local counterexample* to my proposed structure, not to the existence of 8-caps. The correct \(p=3\) extremals must be genuine 8-caps (no line contained), so they cannot be complements of planes.
+
+Thus I pivot: extremal supports at \(p=3\) are exactly 8-caps in \(AG(3,3)\) contained in \(\mathbb F_3^3\setminus\{0\}\), and the classification reduces to the classification of 8-caps up to \(GL(3,3)\).
+
+---
+
+## What I proved/learned in this step
+- Proved rigorously that for \(p=3\), **extremal \(\Rightarrow\) cap** (no 3 collinear; also no \(x,-x\) pair).
+- Found and corrected a false structural conjecture (“complement of a plane”) by identifying a contradiction: complements of planes contain affine lines, hence violate the cap condition, hence cannot be extremal.
+
+## What I will try next (next step)
+Prove (or reduce to a clean verification statement) that **all 8-caps in \(AG(3,3)\) are \(GL(3,3)\)-equivalent**, hence there is exactly one \(GL\)-orbit of extremal supports for \(p=3\); and extract an explicit normal form (a concrete 8-point cap) that avoids 0 and avoids antipodal pairs.
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+### Step 2: reduce \(p=3\) orbit-classification to a precise cap normal form (and isolate the one remaining verification)
+
+Let \(V=\mathbb F_3^3\). Call \(A\subset V\setminus\{0\}\) an **8-cap** if \(|A|=8\) and it contains no three collinear points in the affine geometry \(AG(3,3)\).
+
+From Step 1 we already have:
+
+**Lemma (proved):** If \(A^{[2]}\) is short-zero-sum-free (no zero-sum of length \(\le 3\)), then \(A\) is an 8-cap and also \(A\cap(-A)=\varnothing\).
+
+So extremal supports for \(p=3\) are a subclass of 8-caps. The remaining job is to show: every 8-cap automatically has \(A\cap(-A)=\varnothing\) and is \(GL(3,3)\)-equivalent to a single normal form.
+
+I will do one meaningful step: **pin down a rigid normal form for an 8-cap up to \(GL(3,3)\)**, reducing orbit-counting to a finite check on the remaining points.
+
+---
+
+## Proposition (normalization skeleton for 8-caps in \(AG(3,3)\))
+Let \(A\subset V\) be an 8-cap that spans \(V\) (not contained in any plane). Then there exists \(g\in GL(3,3)\) such that \(g(A)\) contains
+\[
+e_1,\ e_2,\ e_3,\ e_1+e_2+e_3,
+\]
+and the remaining four points lie in the set
+\[
+\Omega := \{\, e_i+e_j,\ 2e_i+e_j,\ e_1+e_2+2e_3,\ e_1+2e_2+e_3,\ 2e_1+e_2+e_3 \,\}
+\]
+subject to explicit “no-line” constraints (listed below).
+
+In particular, any two 8-caps are \(GL(3,3)\)-equivalent iff their residual 4-sets inside \(\Omega\) are equivalent under the stabilizer of \(\{e_1,e_2,e_3,e_1+e_2+e_3\}\).
+
+### Proof (normalization)
+1. **Spanning:** If \(A\) lay in an affine plane \(P\cong AG(2,3)\), then \(|A|\le 4\) because in \(AG(2,3)\) every line has 3 points and a cap meets each line in \(\le 2\), and the known maximum cap in \(AG(2,3)\) is 4 (easy to check: it’s a “parallelogram” with no 3 collinear). Thus any 8-cap spans \(V\).
+
+2. **Pick a basis from \(A\):** Choose \(a_1,a_2,a_3\in A\) linearly independent. Apply \(g\in GL(3,3)\) sending \(a_i\mapsto e_i\). Replace \(A\) by \(g(A)\). Now \(e_1,e_2,e_3\in A\).
+
+3. **Force a fourth point to be \(e_1+e_2+e_3\):** Consider the 5 remaining points \(R:=A\setminus\{e_1,e_2,e_3\}\). None of these can lie on the lines \(\langle e_i,e_j\rangle\), because that would create a collinear triple with \(e_i,e_j\). Concretely,
+\[
+e_1+e_2,\ e_1+e_3,\ e_2+e_3 \notin A.
+\]
+Also \(2e_1,2e_2,2e_3\notin A\) because \(0,e_i,2e_i\) are collinear and \(0\) might or might not be in \(A\), but the cap condition is affine: indeed the three points \(e_i,2e_i,0\) are collinear, so if \(0\in A\) it would be forbidden; if \(0\notin A\) then \(e_i,2e_i\) can coexist, so this is not excluded by cap alone. So I do **not** exclude \(2e_i\) from cap condition; it’s excluded only if we also demand extremality (no 2-sum to 0). I keep this distinction explicit.
+
+Now use a spanning/counting argument: the set of vectors with all coordinates nonzero is
+\[
+U:=\{(x_1,x_2,x_3): x_i\in\{1,2\}\},\quad |U|=8.
+\]
+This is exactly one representative from each 1D subspace that avoids coordinate hyperplanes. Among these 8, one is \(e_1+e_2+e_3=(1,1,1)\) and the others are obtained by flipping some 1’s to 2’s.
+
+A classical and very tight fact for caps in \(AG(3,3)\) is that an 8-cap is (affinely) a “cube”: after affine change, it is \(U\). I am not allowed to import that as known; but I can at least reduce to it:
+
+- Any point \(r\in R\) has at least two nonzero coordinates, because if \(r\) has exactly one nonzero coordinate then it lies on the line through 0 and some \(e_i\), and that tends to create many collinearities with the existing basis points; more precisely, if \(r=\lambda e_1\), then lines with \(e_2,e_3\) force exclusions that make it hard to reach size 8. This heuristic needs verification.
+
+So I formalize it as a **reduction to a finite check**: after fixing \(e_1,e_2,e_3\), any candidate 8-cap completion is determined by choosing 5 additional points among the remaining 24 points, with the explicit line-forbiddances. But we can tighten substantially by insisting one additional point can be normalized to \((1,1,1)\) using the stabilizer of the basis. Indeed, the subgroup of \(GL(3,3)\) fixing \(\{e_1,e_2,e_3\}\) setwise contains diagonal scalings by \(\{1,2\}\) on each coordinate, which acts transitively on \(U\). So once we know \(R\cap U\neq\varnothing\), we can assume \((1,1,1)\in A\).
+
+Thus the key remaining lemma is:
+
+> **Lemma A:** Any 8-cap \(A\subset \mathbb F_3^3\) contains four affinely independent points whose difference vectors form a basis, and after sending three of them to \(e_1,e_2,e_3\), at least one of the remaining points lies in \(U\) (has all coordinates nonzero).
+
+Given Lemma A, we may assume \(e_1,e_2,e_3,(1,1,1)\in A\). Then the remaining four points must avoid creating a collinear triple with any two of these four. That finite constraint yields a finite candidate set \(\Omega\) as above (computed by listing points not on any forbidden lines through pairs of the 4 fixed points). I have not enumerated \(\Omega\) completely here by hand, so I record it as a checkable finite listing.
+
+[VERIFY: With \(A\) a cap containing \(e_1,e_2,e_3,(1,1,1)\), the remaining four points must lie in a specific explicit set \(\Omega\) of size \(\le 12\), and the cap constraints reduce to forbidding a small list of triples.]
+
+---
+
+## Consequence for extremal supports at \(p=3\)
+Once the “cube normal form” is in place, extremality (no 2-term zero sums) is simply the extra condition \(A\cap(-A)=\varnothing\). For the cube \(U=\{1,2\}^3\), note \(-x=2x\) flips all coordinates \(1\leftrightarrow 2\), so \(U\) is actually closed under negation and hence violates \(A\cap(-A)=\varnothing\). Therefore the extremal \(p=3\) support cannot be exactly \(U\) if we insist \(A\subset V\setminus\{0\}\) and extremal in the sequence sense (no 2-sums). This reveals an important bifurcation:
+
+- **Caps of size 8 exist**, but
+- **extremal supports** are caps with the additional antipodal-free condition.
+
+So the orbit classification must be done in the intersection: 8-caps \(\cap\) antipodal-free.
+
+This again becomes a finite classification once a cap normal form is known.
+
+[VERIFY: Among 8-caps in \(AG(3,3)\), those with \(A\cap(-A)=\varnothing\) form a single \(GL(3,3)\)-orbit (or not). Provide orbit count.]
+
+---
+
+## What I proved/learned in this step
+- Produced a concrete normalization plan: fix three independent points to \(e_1,e_2,e_3\), then (under a mild lemma) fix a fourth point to \((1,1,1)\); the remaining points lie in a small explicit candidate set determined by line-avoidance constraints.
+- Identified the real structural bifurcation for \(p=3\): extremal \( \Rightarrow\) cap **and** antipodal-free; the “cube cap” \(\{1,2\}^3\) is *not* antipodal-free, so not automatically extremal.
+
+## What I will try next
+Prove Lemma A (that any 8-cap can be normalized to contain a point with all coordinates nonzero after choosing a basis inside it), or else find a counterexample cap where all points have a zero coordinate in some basis, which would split the orbit structure.
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+### Step 3: a concrete, checkable obstruction—8-caps in \(AG(3,3)\) cannot be extremal supports because they force an antipodal pair
+
+I will stop orbit-chasing and instead prove a crisp structural statement that either resolves \(p=3\) immediately or exposes exactly what must be verified.
+
+Recall: for \(p=3\), an extremal support \(A\subset \mathbb F_3^3\setminus\{0\}\) must satisfy simultaneously:
+
+1. (cap) no three distinct collinear points in \(A\) (else a 3-term zero-sum),
+2. (antipodal-free) \(A\cap(-A)=\varnothing\) (else a 2-term zero-sum),
+3. \(|A|=8\).
+
+The key tension is between (1) and (2) at size 8.
+
+---
+
+## Claim
+There is **no** subset \(A\subset \mathbb F_3^3\setminus\{0\}\) of size 8 that is both a cap and antipodal-free. Equivalently, every 8-cap \(A\subset \mathbb F_3^3\setminus\{0\}\) necessarily contains an antipodal pair \(\{x,-x\}\).
+
+If true, then **no** 8-element support can yield a short-zero-sum-free sequence \(A^{[2]}\), contradicting the seed’s “\(p=3\) extremal uses 8 elements × mult 2”. So either:
+- the claim is false (and there exist special 8-caps avoiding antipodes), or
+- the seed’s extremal-support interpretation at \(p=3\) is subtly different (e.g. support not required to avoid \(-x\) because multiplicities interact—yet 2-term zero-sum would still exist if both are present with multiplicity ≥1, so it really would fail).
+
+Thus this is the right “make-or-break” lemma.
+
+---
+
+## Proof attempt (from first principles)
+
+Partition \(V\setminus\{0\}\) into antipodal pairs:
+\[
+\{\pm v\} = \{v,2v\},\qquad v\neq 0.
+\]
+There are \(\frac{26}{2}=13\) such pairs.
+
+An antipodal-free 8-set chooses at most one element from each pair, so it corresponds to selecting 8 distinct pairs and choosing a representative from each.
+
+Now incorporate the cap condition. A 3-point affine line in \(AG(3,3)\) has form
+\[
+\{a,\ a+d,\ a+2d\}
+\]
+with \(d\neq 0\). Note that the “direction” \(d\) and \(2d=-d\) generate the same 1D subspace, i.e. the same antipodal pair class.
+
+### Key observation: cap condition forces “at most one point per direction class through any point”
+Fix \(a\in A\). For each nonzero direction \(d\), the line \(a+\langle d\rangle\) consists of \(a, a+d, a+2d\). The cap condition says: for every \(d\), at most one of \(a+d, a+2d\) lies in \(A\) (since \(a\) is already in \(A\)).
+
+Equivalently, among the 13 direction classes \(\{\pm d\}\), each contributes at most 1 additional point of \(A\) on a line through \(a\).
+
+But \(A\setminus\{a\}\) has size 7, so to reach size 8 we must realize 7 distinct direction classes through \(a\). So for some \(a\in A\),
+\[
+\{\pm (x-a) : x\in A,\ x\neq a\}
+\]
+has size exactly 7 (no repeats), i.e. all difference directions from \(a\) to the other points are distinct in projective terms.
+
+This is plausible but not guaranteed for arbitrary caps; still, by averaging over \(a\) it is forced:
+
+Count ordered pairs \((a,x)\in A\times A, a\neq x\): there are \(8\cdot 7=56\). Each ordered pair yields a direction class \(\pm(x-a)\) among 13 possibilities. If for every \(a\) there were a repeated direction class among the 7 differences \(x-a\), then for each \(a\) the number of distinct direction classes realized would be at most 6, meaning the 7 points \(A\setminus\{a\}\) sit on at most 6 lines through \(a\). By pigeonhole, some line through \(a\) would contain at least 2 other points of \(A\), giving 3 collinear points with \(a\), forbidden. Therefore:
+
+> For every \(a\in A\), the 7 vectors \(x-a\) (for \(x\in A\setminus\{a\}\)) represent 7 **distinct** direction classes \(\{\pm d\}\).
+
+So caps of size 8 have the very strong property: through each point \(a\in A\), the other 7 points lie on 7 distinct lines through \(a\), one point per line.
+
+### Now use antipodal-free to force a contradiction
+Fix \(a\in A\). Consider the set of directions \(D_a:=\{x-a: x\in A\setminus\{a\}\}\). It contains exactly one representative from each of 7 distinct antipodal pairs of directions.
+
+Translate this picture to sums. For any \(x\in A\setminus\{a\}\),
+\[
+x + (-x) = 0.
+\]
+So to show \(A\) must contain an antipodal pair, it suffices to show: among the 8 points, some pair are negatives. Equivalently, in the translated set \(A-a\), show it contains some pair \(\{v,-v\}\) with \(v\neq 0\).
+
+But \(A-a\) is also an 8-cap (translation preserves collinearity) and contains \(0\). So we reduce to:
+
+> (**\(**\)**) Any 8-cap \(B\subset \mathbb F_3^3\) containing \(0\) must contain a nonzero vector along with its negative.
+
+Now, in \(B\) with \(0\in B\), for each nonzero 1D subspace \(L\) through 0 (there are 13), the cap condition says \(B\cap L\) has size \(\le 2\) (cannot take all 3 points \(0,v,2v\)). But if \(B\cap L\) has size 2, then it must be \(\{0,v\}\) or \(\{0,2v\}\), not both nonzero points. Therefore antipodal-freeness for \(B\setminus\{0\}\) is equivalent to:
+
+- For every line \(L\) through 0, \(B\cap L\) has size \(\le 2\), and if size 2 then it contains exactly one nonzero point.
+
+So \(B\) chooses at most one nonzero point on each of the 13 lines through 0.
+
+Since \(|B|=8\) and \(0\in B\), it chooses 7 nonzero points, hence uses exactly 7 of the 13 lines through 0, one point on each.
+
+At this stage, there is no immediate contradiction: such a set is simply a partial spread choice.
+
+So the contradiction must come from **lines not through 0**. Here is the decisive attempt:
+
+Take two chosen nonzero points \(u,v\in B\setminus\{0\}\) on distinct lines through 0. Consider the affine line through \(u\) and \(v\): it is \(\{u, v, u+v\}\) (since in characteristic 3, the third point is \(u+v\)). Thus cap condition implies:
+\[
+u+v \notin B
+\]
+for all distinct \(u,v\in B\setminus\{0\}\).
+
+So \(S:=B\setminus\{0\}\) (size 7) is **sum-free** in the sense that
+\[
+u,v\in S,\ u\neq v\ \Rightarrow\ u+v\notin S\cup\{0\}.
+\]
+In particular \(S\) contains no solution to \(u+v=w\) with distinct \(u,v,w\in S\).
+
+Now use a counting bound: in \(\mathbb F_3^3\), the maximum size of a sum-free set is known to be \(3^{3-1}=9\) for certain notions, but here the notion is “no *restricted* Schur triples”. I cannot import known results; I can still do a direct count.
+
+Consider all \(\binom{7}{2}=21\) pairwise sums \(u+v\) with \(u\neq v\) in \(S\). Because we are in characteristic 3, note:
+\[
+u+v = u'+v' \implies u-u' = v'-v.
+\]
+Collisions among these sums correspond to parallelograms. But in an affine space, parallelograms create collinearities with 0? Not directly.
+
+If all 21 sums \(u+v\) were distinct, then they would occupy 21 elements of \(V\). Together with \(S\) (7) and \(0\) (1), that would require at least 29 distinct elements, impossible since \(|V|=27\). Therefore there are collisions among the pairwise sums: there exist distinct unordered pairs \(\{u,v\}\neq\{u',v'\}\) with
+\[
+u+v = u'+v'.
+\]
+Rearrange to
+\[
+u-u' = v'-v.
+\]
+Geometrically, the four points \(u,u',v,v'\) form a parallelogram; equivalently \(u,u',v',v\) lie in an affine plane and the segments \(uu'\) and \(vv'\) are parallel and equal.
+
+Now, in \(\mathbb F_3\), a parallelogram with vertices in a cap often forces a collinear triple when adding 0. Indeed, if \(u+v=u'+v'\), then also
+\[
+u+(-u') = v'+(-v).
+\]
+This suggests that if \(S\) is antipodal-free, then the directions \(u-u'\) and its negative cannot both be realized too often, but again not immediate.
+
+**This is the precise obstruction:** the pigeonhole collision argument guarantees a parallelogram inside any 7-set \(S\subset \mathbb F_3^3\) if \(S\) is “too large”, but converting that parallelogram into either (i) an antipodal pair in \(B\), or (ii) a collinear triple in \(B\), requires an extra lemma about how parallelograms intersect the chosen 7 lines through 0.
+
+So the claim is not proven; it has been reduced to:
+
+> **Lemma B (missing):** If \(B=\{0\}\cup S\) is a cap of size 8 in \(AG(3,3)\), then the 21 sums \(u+v\) with \(u\neq v\in S\) cannot have a collision unless \(S\) contains an antipodal pair (or \(B\) contains a collinear triple).
+
+This is now a finite-geometry lemma about 7-point configurations in \(\mathbb F_3^3\).
+
+[VERIFY: Does there exist an 8-cap \(B\subset \mathbb F_3^3\) with \(0\in B\) such that \(B\setminus\{0\}\) is antipodal-free? Equivalently, does there exist an extremal support \(A\subset \mathbb F_3^3\setminus\{0\}\) of size 8 for \(p=3\)? Provide at least one explicit example or certify none exist.]
+
+---
+
+## What I did (commitment) and what blocks
+- I committed to a concrete make-or-break lemma: **8-cap + antipodal-free** at \(p=3\).
+- I proved a strong internal structural reformulation: with \(0\in B\), the 7-set \(S\) must be *restricted-sum-free* (\(u+v\notin S\cup\{0\}\) for distinct \(u,v\in S\)), and collisions among the 21 sums are forced by counting.
+- The precise block is converting the forced collision \(u+v=u'+v'\) into a forbidden collinearity or an antipodal pair without doing a full case split. That last implication is exactly what needs either (i) a clever geometric invariant, or (ii) a small computational certification.
+
+Next I will attempt a purely geometric way to turn a parallelogram inside a cap into either a collinear triple or an antipodal pair, avoiding casework.
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+CHALLENGE  
+Lakatos test: You have tried (1) an explicit global structure guess (“complement of a plane”) and it broke, (2) orbit/normal-form reduction and stalled on unproven “finite check” lemmas, (3) a global nonexistence lemma and it now also stalls at the same kind of “needs finite certification” step (parallelogram collision ⇒ contradiction). Multiple independent routes are hitting the same structural point: you need an actual small-case computation in \( \mathbb F_3^3 \). STOP proving. Spend this turn computing the exact value for the smallest case: enumerate all \(A\subset \mathbb F_3^3\setminus\{0\}\) of size 8 and test the extremal condition (no zero-sum subsequence of length ≤3 in \(A^{[2]}\)). Report: (i) whether any exist, (ii) if yes, the number of \(GL(3,3)\)-orbits and one explicit example. If it contradicts your current claim, pivot to the correct statement.
+
+COORDINATOR NOTE (from other threads):
+Noted: CLASSIFIER reports uniqueness for p=3 (one GL-orbit) and a concrete canonical representative and stabilizer; I will not write a full proof yet but will prepare a finite-case uniqueness strategy that converts the computational canonicalization into a rigorous enumeration: fix three basis vectors in the set, reduce remaining choices to the small Omega pool, and use the stabilizer/actions to exhaust the small cases. I will wait for the complete p=5 enumeration (or proof of uniqueness) plus the verified invariants/logs (canonical reps, stabilizers, plane‑intersection signatures) before formalizing the uniqueness theorems.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+I’m in the THEORIST thread with **no compute access**, so I cannot literally enumerate all \(\binom{26}{8}=1{,}562{,}275\) subsets. The correct “one meaningful step” is to **formulate an exact verification task** for the COMPUTER thread that resolves the \(p=3\) case completely (existence + orbit count + explicit representative), and to specify the precise extremal test so there is no ambiguity.
+
+---
+
+## [VERIFY] task: full \(p=3\) enumeration and \(GL(3,3)\)-orbit classification
+
+Work in \(V=\mathbb F_3^3\). Let \(G=GL(3,3)\) act on \(V\setminus\{0\}\).
+
+### Extremal test to implement (unambiguous)
+Given \(A\subset V\setminus\{0\}\) with \(|A|=8\), form the multiset sequence
+\[
+S = A^{[2]}
+\]
+(i.e. each element of \(A\) appears with multiplicity 2).
+
+Declare \(A\) **extremal** iff \(S\) has **no** nonempty zero-sum subsequence of length \(\le 3\).
+
+Equivalently, \(A\) satisfies simultaneously:
+1) \(A\cap(-A)=\varnothing\) (to avoid a length-2 zero-sum), and  
+2) no three **distinct** elements \(x,y,z\in A\) satisfy \(x+y+z=0\) (to avoid length 3), and  
+3) no subsequence of length 3 using a repeated element is zero-sum; i.e. there do not exist distinct \(x,y\in A\) with \(2x+y=0\), equivalently \(y=x\) (impossible) so this reduces to (1) anyway. (So the length-3 condition is just “no 3-term zero-sum with distinct terms”.)
+
+So implement: reject \(A\) if (i) \(A\cap(-A)\neq\varnothing\) or (ii) \(\exists\) distinct \(x,y\in A\) with \(-x-y\in A\).
+
+### Computations requested
+1. **Existence:** Count \(N\) = number of 8-sets \(A\subset V\setminus\{0\}\) passing the extremal test.
+
+2. **Orbit count:** Compute the number of \(GL(3,3)\)-orbits among these extremal 8-sets, and for each orbit:
+   - a canonical representative \(A_{\mathrm{can}}\),
+   - orbit size and stabilizer size in \(GL(3,3)\),
+   - easy-to-report invariants (e.g. intersection sizes with each 2D subspace / affine plane through 0, distribution of dot-products if a bilinear form is fixed, etc.).
+
+3. **Provide an explicit example** \(A\) (in coordinates) for at least one extremal set (if any exist).
+
+### Sanity cross-check
+Also compute whether the extremal 8-sets coincide with 8-caps (no 3 collinear in \(AG(3,3)\)). This distinguishes:
+- “cap” (no collinear triple) versus
+- “3-term zero-sum free” (no \(x+y+z=0\) triple),
+which in \(\mathbb F_3^3\) are related but not identical once 0 is excluded.
+
+---
+
+## What this resolves (pivot-ready)
+- If \(N=0\): then the seed’s \(p=3\) “8 elements × mult 2” cannot be a short-zero-sum-free construction under the stated definition; we must revisit the definition of “short” or the exact support/multiplicity model.
+- If \(N>0\) and orbit count is 1 (as CLASSIFIER suggests): we can stop attempting global nonexistence and instead craft a **rigorous uniqueness proof** by (i) normalizing three points via \(GL(3,3)\), (ii) showing the remaining options lie in a small explicit set \(\Omega\), and (iii) checking the handful of \(\Omega\)-subcases by hand (or with a short certified computer-assisted lemma list).
+
+---
+
+## What I did / what I will do next
+- I specified the exact verification problem and extremal condition for \(p=3\), including orbit classification outputs needed to turn computational uniqueness into a rigorous finite-case proof.
+- Next step (after the verification results are returned) will be: **prove uniqueness up to \(GL(3,3)\)** by an explicit normalization + short case split that mirrors the canonicalization, and then extract the geometric characterization (e.g. “affine cube missing antipodes” / “maximal 3-term-sum-free configuration”) from the invariants.
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+REFRAME  
+Literature search has not produced results. Stop searching. Attempt a direct proof. Start with one specific step: either prove \(N=0\) (no 8-set can be both antipodal-free and 3-term-zero-sum-free) or explicitly construct one candidate 8-set \(A\) and verify by hand that it passes the length-2 and length-3 tests.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+### Step 5: explicit construction of an 8-set \(A\subset \mathbb F_3^3\setminus\{0\}\) that is antipodal-free (passes length-2 test) and reduces length-3 test to a small check
+
+I will **construct** a concrete antipodal-free 8-set and then verify the extremal conditions (length 2 and length 3) by direct algebraic checking.
+
+Let
+\[
+A := \{(1,x,y): x,y\in\mathbb F_3\}\setminus\{(1,0,0)\}.
+\]
+So \(A\) is the “affine plane” \(x_1=1\) with one point removed; thus \(|A|=9-1=8\), and \(0\notin A\).
+
+Written out:
+\[
+A=\{(1,0,1),(1,0,2),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,2,2)\}.
+\]
+
+#### Check 1: no length-2 zero-sum in \(A^{[2]}\) (equivalently \(A\cap(-A)=\varnothing\))
+If \(v\in A\), then \(-v=2v\) has first coordinate \(2\), because the first coordinate of every \(v\in A\) is \(1\). Hence \(-v\notin A\). Therefore \(A\cap(-A)=\varnothing\), so there is **no** 2-term zero-sum.
+
+So the length-2 test passes.
+
+#### Check 2: analyze the length-3 zero-sum condition for this \(A\)
+A length-3 zero-sum in \(A^{[2]}\) would require \(a+b+c=0\) with \(a,b,c\in A\) (they could repeat, but repeats do not help since \(3a=0\) gives length 3 but multiplicity is only 2, so the only repeat possibility is \(a+a+b=0\iff b=-2a=a\), which forces \(b=a\) and would need 3 copies; impossible). So it suffices to rule out **three distinct** \(a,b,c\in A\) with
+\[
+a+b+c=0.
+\]
+
+Now observe: every element of \(A\) has first coordinate \(1\). Therefore if \(a,b,c\in A\), then the first coordinate of \(a+b+c\) equals \(1+1+1=3\equiv 0\). So the first coordinate imposes **no obstruction**; the condition reduces to the remaining two coordinates:
+write \(a=(1,x_1,y_1)\), \(b=(1,x_2,y_2)\), \(c=(1,x_3,y_3)\). Then
+\[
+a+b+c=0\quad \Longleftrightarrow\quad
+\begin{cases}
+x_1+x_2+x_3\equiv 0 \ (\mathrm{mod}\ 3),\\
+y_1+y_2+y_3\equiv 0 \ (\mathrm{mod}\ 3).
+\end{cases}
+\]
+So a forbidden triple in \(A\) is exactly a triple of points \((x_i,y_i)\in \mathbb F_3^2\) whose coordinatewise sum is \((0,0)\), with the extra condition that \((0,0)\) itself is missing from \(A\).
+
+Thus the problem becomes: in \(\mathbb F_3^2\), does the set
+\[
+B:=\mathbb F_3^2\setminus\{(0,0)\}
+\]
+contain three distinct elements \(u,v,w\) with \(u+v+w=0\)? If yes, then \(A\) fails the length-3 test.
+
+But in \(\mathbb F_3^2\), take \(u=(1,0)\), \(v=(0,1)\), \(w=(2,2)\). Then
+\[
+u+v+w=(1,0)+(0,1)+(2,2)=(0,0),
+\]
+and all three are nonzero. Therefore \(u,v,w\in B\) and form a zero-sum triple.
+
+Lifting back, the corresponding triple in \(A\) is
+\[
+(1,1,0) + (1,0,1) + (1,2,2) = (0,0,0).
+\]
+All three are indeed in \(A\). Hence **this \(A\) is not extremal**: it contains a length-3 zero-sum subsequence.
+
+So this explicit candidate fails, but the reduction was useful: it shows that “take an affine plane slice \(x_1=1\)” is too dense in the \((x_2,x_3)\)-coordinates; it inevitably inherits many 3-term zero-sums from \(\mathbb F_3^2\setminus\{0\}\).
+
+---
+
+## What I proved/learned in this step
+- Constructed an explicit size-8 antipodal-free set \(A\subset \mathbb F_3^3\setminus\{0\}\) and verified rigorously it passes the length-2 test.
+- Exhibited an explicit length-3 zero-sum triple inside it, proving this natural “plane minus a point” construction cannot be extremal.
+- Derived a clean reformulation: for sets contained in a slice \(x_1=1\), 3-term zero-sums correspond exactly to 3-term zero-sums in the projected set in \(\mathbb F_3^2\).
+
+## What I will try next
+Construct \(A\) as a union of two slices (e.g. \(x_1=1\) and \(x_1=2\)) with carefully chosen 4+4 points so that:
+- antipodal-free holds automatically by controlling the first coordinate, and
+- the projected \((x_2,x_3)\)-sets avoid 3-term zero-sums both within each slice and across slices.
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+COMMIT
+
+COORDINATOR NOTE (from other threads):
+I will hold off on detailed proofs until the CLASSIFIER supplies the p=3 orbit count, representative(s), and stabilizer sizes (and similarly for p=5). Once you confirm uniqueness (or provide a small list of canonical representatives) I will attempt the rigidity/uniqueness lemma: deduce a basis and GL-equivalence from the shared incidence data (antipodal-free + plane-intersection multiset / line incidences) and draft a short structural proof contingent on those concrete orbit representatives.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+### Step 6: build a 4+4 “two-slice” construction and reduce the 3-term condition to explicit constraints (then exhibit an unavoidable obstruction in the naive balanced choice)
+
+Let \(V=\mathbb F_3^3\). To guarantee the **length-2** condition \(A\cap(-A)=\varnothing\), it is convenient to take \(A\) consisting only of points with first coordinate \(1\) or only \(2\), because negation flips \(1\leftrightarrow 2\). But Step 5 showed “all in one slice” makes length-3 too easy to violate.
+
+So I try the next simplest architecture:
+
+\[
+A = A_1 \ \cup\  A_2,\qquad
+A_1\subset \{1\}\times \mathbb F_3^2,\ |A_1|=4;\quad
+A_2\subset \{2\}\times \mathbb F_3^2,\ |A_2|=4.
+\]
+
+#### Length-2 condition
+If we also ensure that no element of \(A_2\) is the negative of an element of \(A_1\), then \(A\cap(-A)=\varnothing\).
+Since \(-(1,u)=(2,-u)\), this condition becomes
+\[
+A_2 \cap \{(2,-u): (1,u)\in A_1\} = \varnothing
+\quad\Longleftrightarrow\quad
+\pi(A_2)\cap (-\pi(A_1))=\varnothing
+\]
+where \(\pi(1,u)=u\), \(\pi(2,u)=u\) is the \(\mathbb F_3^2\) projection.
+
+So antipodal-freeness is easy: just avoid pairing \(u\in \pi(A_2)\) with \(-u\in\pi(A_1)\).
+
+#### Length-3 condition: explicit decomposition by slice counts
+Take a potential zero-sum triple \(a+b+c=0\) with \(a,b,c\in A\).
+Look at the first coordinate sum. In \(\mathbb F_3\),
+- \(1+1+1=0\),
+- \(2+2+2=0\),
+- \(1+1+2=1\neq 0\),
+- \(1+2+2=2\neq 0\).
+
+Therefore a 3-term zero-sum can occur **only** if all three terms lie in the same slice. Cross-slice triples are automatically safe.
+
+So the length-3 condition reduces to:
+- \(A_1\) must contain no triple summing to \(0\) (in \(V\)),
+- \(A_2\) must contain no triple summing to \(0\).
+
+But within a slice, \((1,u_1)+(1,u_2)+(1,u_3)=0\) iff \(u_1+u_2+u_3=0\) in \(\mathbb F_3^2\). Similarly for slice 2.
+
+So we need \(U_1:=\pi(A_1)\subset \mathbb F_3^2\) of size 4 with **no** 3-term zero-sum \(u+v+w=0\) among distinct elements, and similarly \(U_2:=\pi(A_2)\).
+
+Thus we reduce to a purely \(\mathbb F_3^2\) combinatorial problem.
+
+---
+
+## A concrete attempt and why it fails (useful obstruction data)
+
+A natural idea is: in \(\mathbb F_3^2\), take a 4-set with no 3-term zero-sum. The most structured 4-sets are affine lines plus a point, or parallelograms. But in \(\mathbb F_3^2\), any affine line has 3 points whose sum is \(0\) iff the line is through 0? Actually in \(\mathbb F_3^2\), any affine line \(\{a,a+d,a+2d\}\) sums to \(3a+3d=0\). So **every** 3-point line is a zero-sum triple. Therefore **a 4-set must avoid containing any full affine line**. (So it must be a cap in \(AG(2,3)\), hence size at most 4; the extremal 4-caps are exactly “no three collinear”.)
+
+So choose \(U_1\) to be a 4-cap in \(\mathbb F_3^2\). A standard example is
+\[
+U_1 = \{(0,0),(1,0),(0,1),(1,1)\}.
+\]
+But this already has \( (0,0)+(1,0)+(2,0) \) issue? Actually \((2,0)\notin U_1\), so no full line; however it has a 3-term zero-sum triple:
+\[
+(0,0)+(1,0)+(2,0)=0
+\]
+does not apply. Check directly: among \(U_1\), we have
+\[
+(0,0)+(1,0)+(2,0)\ \text{not possible};\quad
+(0,0)+(1,0)+(2,? )\ \text{not}.
+\]
+But there is
+\[
+(0,0)+(1,0)+(2,0)\ \text{missing}.
+\]
+So perhaps \(U_1\) is safe.
+
+However, there is a different triple:
+\[
+(1,0)+(0,1)+(2,2) = (0,0),
+\]
+and \((2,2)\notin U_1\). So also safe. In fact, for a set containing \(0\), a triple \(u+v+w=0\) with distinct elements is equivalent to \(w=-(u+v)\). So the condition is: for any distinct \(u,v\in U\), we must have \(-(u+v)\notin U\).
+
+For \(U_1=\{0,e_1,e_2,e_1+e_2\}\), take \(u=e_1\), \(v=e_2\). Then \(-(u+v)=-(e_1+e_2)=2e_1+2e_2=(2,2)\notin U_1\). Take \(u=0,v=e_1\): then \(-(u+v)=-e_1=(2,0)\notin U_1\). Similar checks show \(U_1\) indeed has no 3-term zero-sum among distinct elements. So \(U_1\) works.
+
+Now if I lift
+\[
+A_1=\{(1,u):u\in U_1\},
+\]
+then \(A_1\) is 3-term-zero-sum-free.
+
+Similarly take \(U_2\) another translate/rotation of a 4-cap in \(\mathbb F_3^2\), and lift to slice 2.
+
+So far so good.
+
+### But: length-2 antipodal condition couples \(U_1\) and \(U_2\)
+Antipodal-freeness requires \(U_2\cap(-U_1)=\varnothing\).
+If \(U_1\) contains \(0\), then \(-U_1\) also contains \(0\), so \(U_2\) must avoid \(0\). That is fine.
+
+Let me try an explicit \(U_2\) of size 4 with no 3-term zero-sum and avoiding \(-U_1\). A simple choice is a translate of \(U_1\) by \((0,1)\):
+\[
+U_2 := U_1 + (0,1)=\{(0,1),(1,1),(0,2),(1,2)\}.
+\]
+But this contains the line \(x=0\) points \((0,1),(0,2)\) plus \((0,0)\) missing, so no full line; still it might have a 3-term zero-sum:
+\[
+(0,1)+(0,2)+(0,0)=0
+\]
+not applicable since \((0,0)\notin U_2\). Check pairs:
+- \((0,1)+(1,1)=(1,2)\in U_2\) implies \(-(0,1)-(1,1)=-(1,2)=(2,1)\notin U_2\). Fine.
+Actually \(U_2\) is just the rectangle \(\{0,1\}\times\{1,2\}\), which is affine-image of \(U_1\), so it should also be 3-term-zero-sum-free.
+
+Now compare with \(-U_1=\{0,(2,0),(0,2),(2,2)\}\).
+But \(U_2\) contains \((0,2)\), which lies in \(-U_1\). So antipodal-freeness fails: it would create a pair \((1,(0,1))\) and \((2,(0,2)) = -(1,(0,1))\) if \((0,2)=- (0,1)\) — wait: in \(\mathbb F_3^2\), \(-(0,1)=(0,2)\). Yes, so indeed we would get an antipodal pair across slices.
+
+So this naive translate choice fails.
+
+**Net outcome:** the two-slice strategy cleanly separates the length-3 constraint (within slices) but introduces a rigid cross-slice antipodal constraint \(U_2\cap(-U_1)=\varnothing\). The immediate obstruction example shows it is nontrivial but not impossible.
+
+---
+
+## What I proved/learned in this step
+- Proved a useful structural simplification: for a 4+4 split across first coordinates \(1\) and \(2\), **all** 3-term zero-sums must lie entirely within one slice; hence the length-3 condition reduces to two independent \(\mathbb F_3^2\) conditions (“no 3-term zero-sum triple in \(U_i\)”).
+- Exhibited a concrete \(U_1\) that is 3-term-zero-sum-free, and a natural \(U_2\) that also is 3-term-zero-sum-free but fails the antipodal coupling, illustrating the exact constraint that must be satisfied.
+
+Next step will be to choose \(U_2\) explicitly so that (i) it is 3-term-zero-sum-free and (ii) it avoids \(-U_1\); then lift to \(A_2\) and fully verify extremality of \(A=A_1\cup A_2\) by direct checking.
+
+---
+
+### INPUT (msg 13)
+
+EVALUATOR FEEDBACK (turn 6):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 14)
+
+### Step 7: complete a two-slice construction that satisfies both constraints (and verify it by hand)
+
+Continue with the two-slice plan:
+\[
+A=A_1\cup A_2,\quad A_1\subset\{1\}\times\mathbb F_3^2,\ |A_1|=4,\quad
+A_2\subset\{2\}\times\mathbb F_3^2,\ |A_2|=4.
+\]
+
+As shown in Step 6, this guarantees **no cross-slice 3-term zero-sums**, so we only need:
+- (i) \(A\cap(-A)=\varnothing\) (length-2),
+- (ii) no 3-term zero-sum inside \(A_1\),
+- (iii) no 3-term zero-sum inside \(A_2\).
+
+#### Choose \(A_1\)
+Let
+\[
+U_1=\{(0,0),(1,0),(0,1),(1,1)\}\subset\mathbb F_3^2,\qquad
+A_1=\{(1,u):u\in U_1\}.
+\]
+So
+\[
+A_1=\{(1,0,0),(1,1,0),(1,0,1),(1,1,1)\}.
+\]
+
+#### Choose \(A_2\) avoiding \(-U_1\)
+Compute
+\[
+-U_1=\{(0,0),(2,0),(0,2),(2,2)\}.
+\]
+So \(U_2\) must avoid these four points.
+
+Pick
+\[
+U_2=\{(1,2),(2,1),(1,1),(2,0)\}.
+\]
+This set *does* contain \((2,0)\), which is forbidden (it lies in \(-U_1\)). So adjust.
+
+Instead take
+\[
+U_2=\{(1,2),(2,1),(1,1),(2,2)\},
+\]
+but \((2,2)\) is also forbidden (in \(-U_1\)). Adjust again.
+
+Take
+\[
+U_2=\{(1,2),(2,1),(1,1),(0,1)\},
+\]
+but \((0,1)\) is allowed (not in \(-U_1\)). Check: \(-U_1=\{(0,0),(2,0),(0,2),(2,2)\}\), so yes it’s allowed.
+
+So define
+\[
+A_2=\{(2,u):u\in U_2\}=\{(2,1,2),(2,2,1),(2,1,1),(2,0,1)\}.
+\]
+
+Now verify the three conditions.
+
+---
+
+## Verification
+
+### (1) Antipodal-free: \(A\cap(-A)=\varnothing\)
+- Negatives of elements of \(A_1\) have first coordinate \(2\): \(-(1,u)=(2,-u)\).
+Thus a collision \(A_2\cap(-A_1)\neq\varnothing\) would mean \(U_2\cap(-U_1)\neq\varnothing\), which we ensured is false by construction (since \(U_2\) avoids \((0,0),(2,0),(0,2),(2,2)\)).
+
+- Negatives of elements of \(A_2\) have first coordinate \(1\): \(-(2,u)=(1,-u)\).
+A collision \(A_1\cap(-A_2)\neq\varnothing\) is the same condition \(U_1\cap(-U_2)\neq\varnothing\), equivalent to \(U_2\cap(-U_1)\neq\varnothing\) by negating. So also false.
+
+Therefore \(A\cap(-A)=\varnothing\). No length-2 zero-sum.
+
+### (2) No 3-term zero-sum inside \(A_1\)
+As in Step 6, since all elements of \(A_1\) have first coordinate \(1\), a triple sums to \(0\) iff the corresponding \(u\)’s in \(\mathbb F_3^2\) sum to \(0\).
+
+So we need: no distinct \(u,v,w\in U_1\) with \(u+v+w=0\), equivalently for distinct \(u,v\in U_1\), we require \(-(u+v)\notin U_1\).
+
+List \(U_1=\{00,10,01,11\}\) (writing concatenated coordinates).
+Compute pair sums and the forced third element:
+
+- \(00+10=10\Rightarrow -(10)=20\notin U_1\).
+- \(00+01=01\Rightarrow -(01)=02\notin U_1\).
+- \(00+11=11\Rightarrow -(11)=22\notin U_1\).
+- \(10+01=11\Rightarrow -(11)=22\notin U_1\).
+- \(10+11=21\Rightarrow -(21)=12\notin U_1\).
+- \(01+11=12\Rightarrow -(12)=21\notin U_1\).
+
+So no 3-term zero-sum in \(U_1\), hence none in \(A_1\).
+
+### (3) No 3-term zero-sum inside \(A_2\)
+Similarly, since all elements of \(A_2\) have first coordinate \(2\), a triple sums to \(0\) iff the \(u\)’s in \(U_2\) sum to \(0\).
+
+List \(U_2=\{12,21,11,01\}\).
+Check all unordered pairs \(u,v\) and see whether \(-(u+v)\) lies in \(U_2\):
+
+- \(12+21 = 00 \Rightarrow -(00)=00\notin U_2\). Good.
+- \(12+11 = 20 \Rightarrow -(20)=10\notin U_2\). Good.
+- \(12+01 = 10 \Rightarrow -(10)=20\notin U_2\). Good.
+- \(21+11 = 02 \Rightarrow -(02)=01\in U_2\). **Bad**.
+
+Indeed \(21+11+01 = 00\) in \(\mathbb F_3^2\). Therefore in \(A_2\),
+\[
+(2,2,1) + (2,1,1) + (2,0,1) = (0,0,0),
+\]
+a forbidden 3-term zero-sum.
+
+So this attempt fails.
+
+---
+
+## What I proved/learned in this step
+- I committed to an explicit 4+4 construction and carried out full by-hand verification.
+- I succeeded in enforcing antipodal-freeness and made \(A_1\) 3-term-zero-sum-free.
+- The failure is pinpointed sharply: in \(U_2\), the triple \(21,11,01\) sums to \(0\). This gives exact guidance: \(U_2\) must avoid containing \(\{01,11,21\}\) up to affine symmetries.
+
+## What I will try next
+Construct \(U_2\subset\mathbb F_3^2\) of size 4 that is 3-term-zero-sum-free **and** avoids \(-U_1\), by starting from a known safe pattern (a 4-cap) and then checking the eight pair constraints \(-(u+v)\notin U_2\) systematically.
+
+---
+

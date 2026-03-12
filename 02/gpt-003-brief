@@ -1,0 +1,6 @@
+# Research Briefing
+
+**Goal:** Prove that η(C_p³) = 8(p−1) + 1 for all primes p ≥ 3, or find a counterexample. Computational evidence (verified) suggests η(C_3³) = 17 = 8(2)+1 and η(C_5³) = 33 = 8(4)+1. The primary deliverable is a PROOF for general p, not more computation. Secondary: characterize the GL(3,p)-orbit structure of extremal short-zero-sum-free sequences in C_p³.
+
+---
+

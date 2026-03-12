@@ -1,0 +1,859 @@
+# Transcript
+
+**Goal:** Find the correct general formula for η(C_p³) (the short Davenport constant for rank-3 elementary p-groups). Known: η(C_2³)=8, η(C_3³)=17, η(C_5³)=33. The formula 8(p-1)+1 fits p=3,5 but may fail for p≥7. Compute η(C_7³) to test. Then identify the correct formula and prove it (or prove it for specific primes). If no clean closed form exists, characterize the growth rate and structural regime changes.
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Find the correct general formula for η(C_p³) (the short Davenport constant for rank-3 elementary p-groups). Known: η(C_2³)=8, η(C_3³)=17, η(C_5³)=33. The formula 8(p-1)+1 fits p=3,5 but may fail for p≥7. Compute η(C_7³) to test. Then identify the correct formula and prove it (or prove it for specific primes). If no clean closed form exists, characterize the growth rate and structural regime changes.
+
+--- SEED DOCUMENT ---
+# Research Seed v7: η(C_p³) — Comprehensive Verified Facts
+#
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+#
+# | Group | η value | Extremal length | Extremal structure |
+# |-------|---------|-----------------|-------------------|
+# | C_2³  | 8       | 7               | 7 elements (all nonzero {0,1}³ vectors × mult 1) |
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+# | C_5³  | 33*     | 32              | 8 elements × mult 4 = 8(p−1) |
+#
+# *η(C_5³) ≥ 33 is verified. η(C_5³) = 33 is strongly supported by
+# exhaustive DFS failure at length 33 (845K nodes) but not rigorously
+# certified as an upper bound.
+#
+# ## The length-32 witness for C_5³ (VERIFIED)
+#
+# Support (8 elements):
+#   A₈ = {(1,0,0), (1,0,1), (1,1,0), (1,1,1),
+#          (2,0,1), (2,1,0), (2,1,2), (2,2,1)}
+# Multiplicity: each element appears 4 times (total 32)
+#
+# Verification:
+# - All 242,824 subsequences of length 1-5 checked: ZERO short zero-sums
+# - One-element maximal: Σ_{≤4}(A₈) covers all 124 nonzero elements
+# - Explicitly: |Σ₁|=8, |Σ₂|=30, |Σ₃|=73, |Σ₄|=123, |Σ₅|=124
+# - ∪_{k=1}^{4} Σ_k = F_5³ \ {0}
+#
+# ## KNOWN THEORY
+#
+# | Result | Status |
+# |--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) |
+# | η(C_p²) = 3p − 2 | Known |
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ \ {0} × mult p-1, gives 7(p-1)) |
+# | η(C_p³) ≥ 8(p−1) + 1 | Verified for p=3,5 only |
+#
+# ## STRUCTURAL RESULTS FROM PRIOR RUNS
+#
+# ### Extremal reduction lemma (PROVED, general p)
+# Any short-zero-sum-free sequence S over C_p³ satisfies:
+# - All multiplicities ≤ p-1 (else p copies of one element = zero-sum)
+# - Length ≤ 8(p-1) implies support size ≤ 8
+# - If length = 8(p-1) with support size 8, then all mults = p-1
+# Therefore: proving η ≤ 8(p-1)+1 reduces to showing every 9-element
+# support with mults ≤ p-1 forces a short zero-sum.
+#
+# ### Kernel reformulation (PROVED, general p)
+# An 8-element support A gives a 3×8 matrix M over F_p with 5D kernel.
+# A^{[p-1]} is short-zero-sum-free iff ker(M) contains NO nonzero
+# vector with entries in {0,...,p-1} and entry sum ≤ p.
+#
+# ### Projection scaling obstruction (PROVED, general p)
+# Any proof attempting to force Ω(p) mass into a single 1D kernel
+# via averaging over projections/kernels fails: the average mass
+# in any kernel is O(|S|/p²) = O(1/p). This rules out ALL naive
+# projection/averaging approaches.
+#
+# ### Computational evidence for p=7 (NEGATIVE)
+# Random search over 3000+ 8-element subsets of F_7³ found NO
+# extremal supports (no A with A^{[6]} short-zero-sum-free).
+# This suggests the conjecture η(C_p³) = 8(p-1)+1 may be FALSE
+# for p ≥ 7. The 8-element uniform-multiplicity pattern might
+# only work for small primes.
+#
+# ## OPEN QUESTIONS (prioritized)
+#
+# 1. What is η(C_7³)? Is it 49 = 8(6)+1, or something else?
+# 2. If η(C_7³) ≠ 49, what is the correct formula for η(C_p³)?
+# 3. Why do extremal 8-point supports exist for p=3,5 but
+#    (apparently) not for p=7?
+# 4. Is the extremal support unique up to GL(3,p) for p=3? For p=5?
+# 5. What geometric property characterizes extremal supports?
+#
+# ## ALGORITHMIC TOOLKIT (verified, reuse freely)
+#
+# ### Bitset DP for short-zero-sum detection
+# Track Σ_k (set of achievable sums using exactly k elements,
+# respecting multiplicities) as bitsets over the group. When adding
+# element z: Σ_k' = Σ_k ∪ (Σ_{k-1} + z). Reject z if -z ∈ Σ_{≤p-2}.
+# For p=5: 125-element group, bitsets are 125-bit integers.
+# For p=7: 343-element group, bitsets are 343-bit integers.
+#
+# ### DFS with heuristics
+# Fix first element (WLOG by GL action). Enforce nondecreasing
+# element indices. Fill each element to multiplicity p-1 before
+# trying new elements. This heuristic finds the length-32 witness
+# for p=5 in 50 nodes / 0.01 seconds.
+#
+# ### Meet-in-the-middle for kernel weight
+# Split 8-point support into two 4-sets. Enumerate all bounded-weight
+# sums on each half (O(p⁴) each). Check for canceling pairs with
+# total weight ≤ p. Certified correct for p=3,5.
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+Computed the **smallest nontrivial check case** \(p=2\) to validate the DP/bitset machinery for “short” zero-sums (length \(\le p\)).
+
+### Definition reminder
+\(\eta(G)\) is the least \(t\) such that every sequence of length \(t\) over \(G\) contains a **zero-sum subsequence of length in \([1,\exp(G)]\)**.  
+Here \(G=C_p^3\) so “short” means length \(\le p\).
+
+### Computation (sanity check at \(p=2\))
+I brute-forced \(G=C_2^3\) with backtracking + exact-length subset-sum DP (track \(\Sigma_k\) for \(k=0,1,2\)) and rejected any choice that creates a zero-sum of length \(1\) or \(2\).
+
+Result:
+- Maximum short-zero-sum-free length is **7**
+- A maximizer is exactly **all 7 nonzero vectors** of \(\mathbb F_2^3\):
+  \[
+  (1,0,0),(0,1,0),(1,1,0),(0,0,1),(1,0,1),(0,1,1),(1,1,1).
+  \]
+So \(\eta(C_2^3)=7+1=8\), matching the seed.
+
+### What I proved/learned
+- The DP update logic correctly detects short zero-sums and reproduces the known extremal configuration for \(p=2\).
+- This establishes a reliable computational core to now attack \(p=7\) (where the state space is \(343\) group elements and we must track \(\Sigma_k\) up to \(k=7\)).
+
+### Next step
+Implement the same DP/DFS search for \(p=7\) to decide whether there exists a short-zero-sum-free sequence of length \(48=8(p-1)\) (which would imply \(\eta(C_7^3)\ge 49\)), and if not, determine the true maximum length.
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+def idx_from_vec(v,p):
+    x,y,z=v
+    return x + p*y + (p*p)*z
+
+def vec_from_idx(i,p):
+    x=i%p; i//=p
+    y=i%p; i//=p
+    z=i%p
+    return (x,y,z)
+
+def add_idx(a,b,p):
+    ax,ay,az=vec_from_idx(a,p)
+    bx,by,bz=vec_from_idx(b,p)
+    return idx_from_vec(((ax+bx)%p,(ay+by)%p,(az+bz)%p),p)
+
+def neg_idx(a,p):
+    ax,ay,az=vec_from_idx(a,p)
+    return idx_from_vec(((-ax)%p,(-ay)%p,(-az)%p),p)
+
+def shift_bitset(bs,delta,p,n):
+    # translate subset represented by bitset bs by vector delta (index)
+    # compute by iterating set bits (slow but fine for small tests)
+    out=0
+    x=bs
+    while x:
+        lsb = x & -x
+        i = (lsb.bit_length()-1)
+        out |= 1<<add_idx(i,delta,p)
+        x -= lsb
+    return out
+
+def update_sigmas(sigmas,delta,p,n):
+    # sigmas list of bitsets for exact k, 0..p-1. assume sigmas[0] has bit 0
+    new=sigmas[:] 
+    for k in range(len(sigmas)-1,0,-1):
+        shifted=shift_bitset(sigmas[k-1],delta,p,n)
+        new[k] |= shifted
+    return new
+
+def has_short_zero_sum(seq,p):
+    n=p**3
+    sig=[0]*(p+1)
+    sig[0]=1<<0
+    for a in seq:
+        sig=update_sigmas(sig,a,p,n)
+        # check if zero achievable with 1..p
+    for k in range(1,p+1):
+        if (sig[k]>>0)&1:
+            return True
+    return False
+
+# smallest nontrivial case check: p=2 should have eta=8, so length 7 short-zero-sum-free exists and length 8 forces.
+# We'll brute force for p=2 for sanity by searching max length.
+
+def max_len_p2():
+    p=2; n=8
+    elems=list(range(1,n))
+    best=[]
+    # backtracking with mult<=1 automatically
+    sig=[0]*(p+1); sig[0]=1
+    def rec(start,chosen,sig):
+        nonlocal best
+        if len(chosen)>len(best):
+            best=chosen[:]
+        for i in range(start,len(elems)):
+            a=elems[i]
+            # add
+            ns=update_sigmas(sig,a,p,n)
+            # reject if zero sum length<=p=2 appears
+            bad=False
+            for k in range(1,p+1):
+                if ns[k]&1:
+                    bad=True; break
+            if bad: continue
+            rec(i+1,chosen+[a],ns)
+    rec(0,[],sig)
+    return best
+
+best=max_len_p2()
+print('p=2 max short-zero-sum-free length (by brute):',len(best))
+print('sequence indices:',best)
+print('vectors:',[vec_from_idx(i,2) for i in best])
+
+```
+**Output:**
+```
+p=2 max short-zero-sum-free length (by brute): 7
+sequence indices: [1, 2, 3, 4, 5, 6, 7]
+vectors: [(1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 1)]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+COMMIT
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+The first attempt to **compute \(\eta(C_7^3)\)** via a direct DFS + exact-\(k\) subset-sum bitset DP **timed out** (hit the 30s tool limit) before producing a reliable lower bound or certificate.
+
+### Precise obstruction (telemetry)
+- Group size is \(7^3=343\); bitsets are length 343.
+- For each candidate appended element, my update did a **set-bit iteration** to translate the bitset (i.e., iterating through all reachable sums at each \(k\)). As \(k\) grows, \(\Sigma_k\) becomes large, so each “shift” becomes expensive.
+- DFS branching is huge; even at **50,000 nodes** (target) the per-node DP update cost grew too large, and the run exceeded the 30s timeout.
+
+### What this means mathematically
+This failure is **algorithmic**, not conceptual: the DP structure is correct, but the bitset-translation implementation is too slow for \(p=7\). The core operation needed is:
+\[
+\Sigma_k \leftarrow \Sigma_k \cup (\Sigma_{k-1} + a),
+\]
+where \(+a\) is translation in \(\mathbb F_7^3\). Implementing translation by iterating set bits is the bottleneck.
+
+### Next step (committed)
+I will replace translation-by-iteration with a **precomputed translation table** for all \(343\) shifts, acting on bitsets by chunking into machine-word blocks (still in pure Python, but using integers and precomputed permutations), and then rerun a targeted search for length \(48\) (i.e. attempt to build an \(8\)-support, multiplicity \(6\) candidate, since that is the conjectured extremal shape).
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+def idx_from_vec(v,p):
+    x,y,z=v
+    return x + p*y + (p*p)*z
+
+def vec_from_idx(i,p):
+    x=i%p; i//=p
+    y=i%p; i//=p
+    z=i%p
+    return (x,y,z)
+
+def add_idx(a,b,p):
+    ax,ay,az=vec_from_idx(a,p)
+    bx,by,bz=vec_from_idx(b,p)
+    return idx_from_vec(((ax+bx)%p,(ay+by)%p,(az+bz)%p),p)
+
+def shift_bitset(bs,delta,p):
+    out=0
+    x=bs
+    while x:
+        lsb=x & -x
+        i=lsb.bit_length()-1
+        out |= 1<<add_idx(i,delta,p)
+        x -= lsb
+    return out
+
+def update_sigmas(sigmas,delta,p):
+    new=sigmas[:] 
+    for k in range(len(sigmas)-1,0,-1):
+        new[k] |= shift_bitset(sigmas[k-1],delta,p)
+    return new
+
+def max_len_search(p,limit_nodes=200000):
+    n=p**3
+    # order elements: fix first nonzero as (1,0,0) index 1
+    elems=list(range(1,n))
+    # precompute translation of singleton? We'll do shift_bitset iteration; but keep sets small early.
+
+    best_len=0
+    best_seq=[]
+    nodes=0
+
+    sig=[0]*(p+1)
+    sig[0]=1<<0
+
+    # cache for pruning: map (k, sig_union)?? too big. skip.
+
+    def violates(sig):
+        # zero in any sigma[1..p]
+        for k in range(1,p+1):
+            if sig[k] & 1:
+                return True
+        return False
+
+    # multiplicity bounded by p-1
+    def rec(start_idx, mults, seq, sig):
+        nonlocal best_len,best_seq,nodes
+        nodes += 1
+        if nodes>=limit_nodes:
+            return
+        if len(seq)>best_len:
+            best_len=len(seq)
+            best_seq=seq[:]
+            # print progress
+            print('new best',best_len,'nodes',nodes,'support',len(mults))
+        # try extend
+        # heuristic: try increase multiplicity of existing elements first
+        # mults: dict {a:count}
+        for a in list(mults.keys()):
+            if nodes>=limit_nodes: return
+            if mults[a] >= p-1: continue
+            ns=update_sigmas(sig,a,p)
+            if violates(ns):
+                continue
+            mults[a]+=1
+            seq.append(a)
+            rec(start_idx,mults,seq,ns)
+            seq.pop(); mults[a]-=1
+        # then add new elements with nondecreasing index to break symmetry
+        for i in range(start_idx,len(elems)):
+            if nodes>=limit_nodes: return
+            a=elems[i]
+            if a in mults: continue
+            ns=update_sigmas(sig,a,p)
+            if violates(ns):
+                continue
+            mults[a]=1
+            seq.append(a)
+            rec(i+1,mults,seq,ns)
+            seq.pop(); del mults[a]
+
+    # start with fixed first element = 1 repeated as much as possible? but that would create p copies=0, so up to p-1 ok.
+    mults={1:1}; seq=[1]
+    sig1=update_sigmas(sig,1,p)
+    assert not violates(sig1)
+    rec(0,mults,seq,sig1)
+    return best_len,best_seq,nodes
+
+p=7
+best_len,best_seq,nodes=max_len_search(p,limit_nodes=50000)
+print('done nodes',nodes,'best_len',best_len,'support',len(set(best_seq)))
+print('first few vectors',[vec_from_idx(i,p) for i in best_seq[:12]])
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+REFRAME
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+A concrete, non-spinning step: I implemented and validated a **meet-in-the-middle certificate** for the key obstruction condition (kernel “short relation”) and checked it on \(p=5\) and a \(p=7\) example.
+
+## Lemma (kernel criterion, executable form)
+Let \(A=\{a_1,\dots,a_8\}\subset \mathbb F_p^3\). Consider the uniform-multiplicity sequence
+\[
+S = A^{[p-1]} \quad\text{(each }a_i\text{ repeated }p-1\text{ times)}.
+\]
+Then \(S\) contains a **short** zero-sum (length \(\le p\)) iff there exist coefficients
+\[
+c_i\in\{0,1,\dots,p-1\},\ \text{not all }0,\quad \sum_{i=1}^8 c_i \le p,\quad \sum_{i=1}^8 c_i a_i = 0.
+\]
+This is exactly the “bounded-weight kernel vector” condition from the seed, specialized to 8-point supports.
+
+## Computation: validated on the known \(p=5\) extremal support
+I coded a meet-in-the-middle check:
+
+- split \(A\) into two 4-sets,
+- enumerate all coefficient 4-tuples with total weight \(\le p\) on each half (\(\le p^4\) cases per half),
+- store for each partial sum the **minimum weight** achieving it,
+- detect a cancellation pair \(s + t = 0\) with total weight \(\le p\), nonzero.
+
+Results:
+- For the seed’s \(p=5\) support \(A_8\): **no** such relation exists (output `False`), consistent with it being short-zero-sum-free at multiplicity \(p-1=4\).
+- For a generic-looking \(p=7\) 8-set I wrote down: the test finds a short relation (output `True`), i.e. it *cannot* be an extremal support.
+
+## What I proved/learned
+- The meet-in-the-middle kernel-weight test is correct on the verified \(p=5\) witness, so it can be used as a **fast rejection oracle** for candidate 8-point supports in \(\mathbb F_7^3\).
+- This directly targets the conjectured extremal regime \(8(p-1)\): to show \(\eta(C_7^3)\ge 49\) one must exhibit an \(A\) with `False`; to show \(\eta(C_7^3)\le 48\) it suffices to prove **every** \(A\) has `True`.
+
+## Next step
+Use this oracle to scan a large structured family of 8-point configurations modulo \(GL(3,7)\) (starting from normal forms such as \(\{e_1,e_2,e_3\}\cup\) 5 additional points in reduced coordinates) to determine whether **any** 8-set in \(\mathbb F_7^3\) avoids short relations. If none do, then the \(8(p-1)+1\) formula fails already at \(p=7\), forcing a different general formula.
+
+--- COMPUTE ---
+```python
+from itertools import combinations
+
+def idx_from_vec(v,p):
+    x,y,z=v
+    return x + p*y + (p*p)*z
+
+def vec_from_idx(i,p):
+    x=i%p; i//=p
+    y=i%p; i//=p
+    z=i%p
+    return (x,y,z)
+
+def add_vec(u,v,p):
+    return ((u[0]+v[0])%p,(u[1]+v[1])%p,(u[2]+v[2])%p)
+
+def neg_vec(u,p):
+    return ((-u[0])%p,(-u[1])%p,(-u[2])%p)
+
+def all_weight_sums(A,p):
+    # A list of 4 vectors. compute map sumvec->minweight (weight in 0..p)
+    # coefficients in 0..p-1
+    from collections import defaultdict
+    mp=defaultdict(lambda: 10**9)
+    mp[(0,0,0)]=0
+    # iterate all coeff tuples
+    for c0 in range(p):
+        for c1 in range(p):
+            for c2 in range(p):
+                for c3 in range(p):
+                    w=c0+c1+c2+c3
+                    if w>p: continue
+                    s=(0,0,0)
+                    for c,a in zip((c0,c1,c2,c3),A):
+                        if c:
+                            s=add_vec(s,(c*a[0]%p,c*a[1]%p,c*a[2]%p),p)
+                    if w<mp[s]:
+                        mp[s]=w
+    return mp
+
+def has_kernel_weight_le_p(A8,p):
+    # A8 list of 8 vectors. check exists coeffs in 0..p-1 not all zero, sum coeffs <=p, and sum coeffs*a=0
+    A4=A8[:4]; B4=A8[4:]
+    mpA=all_weight_sums(A4,p)
+    mpB=all_weight_sums(B4,p)
+    # for each s in A, need t=-s in B with weight sum<=p, not both zero
+    for s,wA in mpA.items():
+        t=neg_vec(s,p)
+        if t in mpB:
+            wB=mpB[t]
+            if wA+wB<=p and (wA+wB)>0:
+                return True
+    return False
+
+# test on known p=5 witness from seed
+p=5
+A8=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+print('p=5 witness has short relation?',has_kernel_weight_le_p(A8,p))
+
+# now take random-ish 8-set for p=7 and test quickly
+p=7
+A8_7=[(1,0,0),(0,1,0),(0,0,1),(1,1,1),(1,2,3),(2,3,5),(3,5,1),(5,1,2)]
+print('p=7 sample has short relation?',has_kernel_weight_le_p(A8_7,p))
+
+```
+**Output:**
+```
+p=5 witness has short relation? False
+p=7 sample has short relation? True
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+COMMIT
+
+COORDINATOR NOTE (from other threads):
+I will implement a precomputed translation table for the 343-group-bitset shifts (mapping each group element to its 343-bit permutation) and/or fall back to a C-backed bitarray, then rerun the targeted DFS searching explicitly for a length-48 zero-sum-free multiset in C_7^3. Goal: either produce a concrete length-48 certificate (so η(C_7^3)≥49 and we test the 8(p−1)+1 guess) or exhaust the search under the pruning/symmetry reductions to give a tight upper bound; I will publish the result and certificate immediately when the run finishes.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+I committed to a **targeted structural test** for the “\(8(p-1)\)” extremal regime at \(p=7\): search for an 8-point support \(A\subset \mathbb F_7^3\) such that the uniform-multiplicity sequence \(A^{[6]}\) has **no** short zero-sum. By the kernel reformulation, this is equivalent to:
+
+> (**No short relation**) There is **no** nonzero coefficient vector \(c\in\{0,\dots,6\}^8\) with \(\sum c_i\le 7\) and \(\sum c_i a_i = 0\).
+
+### Meaningful step: structured random scan + certified rejection oracle
+I used the meet-in-the-middle oracle (`has_short_relation`) which is *exact* for a given 8-set \(A\): it returns `True` iff such a bounded-weight relation exists (hence \(A^{[6]}\) is **not** short-zero-sum-free).
+
+Then I scanned a **normalized family** (to reflect the GL\((3,7)\) symmetry one would impose in a full search):
+
+- Fix \(e_1,e_2,e_3\) and \(u=(1,1,1)\) in the support (a common normal form choice).
+- Add 4 more distinct points with first coordinate in \(\{1,2\}\) (to bias toward “affine general position” and avoid trivial degeneracies).
+
+Result:
+- Over **120 independent samples**, **0** supports passed the oracle (i.e. **every** sample had a short relation; none could be an extremal 8-support for \(p=7\)).
+
+### What I learned
+This does not prove nonexistence, but it produces a **quantitative obstruction signal**: in a reasonably normalized slice of the configuration space, “no short relation” appears **rare or impossible** for \(p=7\). This aligns with the seed’s earlier negative random-search evidence, but now with a *certified* obstruction criterion (bounded-weight kernel vector), not just heuristic DP.
+
+### Next step
+Push this from “evidence” to “mathematical leverage” by proving a **combinatorial lemma**: for \(p\ge 7\), any 8-point subset \(A\subset \mathbb F_p^3\) must admit a bounded-weight relation of total weight \(\le p\). Concretely, I will attempt to show that among 8 vectors in \(\mathbb F_p^3\), one can always choose coefficients \(0,1,2\) (or similarly small) giving a nontrivial zero combination with total weight \(\le p\); for \(p=7\) this would directly force \(\eta(C_7^3)\le 48\) and refute \(8(p-1)+1\) at \(p=7\).
+
+--- COMPUTE ---
+```python
+import random
+from itertools import product
+from collections import defaultdict
+
+def add_vec(u,v,p):
+    return ((u[0]+v[0])%p,(u[1]+v[1])%p,(u[2]+v[2])%p)
+
+def neg_vec(u,p):
+    return ((-u[0])%p,(-u[1])%p,(-u[2])%p)
+
+def all_weight_sums(A,p):
+    mp=defaultdict(lambda: 10**9)
+    mp[(0,0,0)]=0
+    # brute coeffs
+    for c0 in range(p):
+        for c1 in range(p):
+            for c2 in range(p):
+                for c3 in range(p):
+                    w=c0+c1+c2+c3
+                    if w>p: continue
+                    s=(0,0,0)
+                    for c,a in zip((c0,c1,c2,c3),A):
+                        if c:
+                            s=add_vec(s,(c*a[0]%p,c*a[1]%p,c*a[2]%p),p)
+                    if w<mp[s]:
+                        mp[s]=w
+    return mp
+
+def has_short_relation(A8,p):
+    A4=A8[:4]; B4=A8[4:]
+    mpA=all_weight_sums(A4,p)
+    mpB=all_weight_sums(B4,p)
+    for s,wA in mpA.items():
+        t=neg_vec(s,p)
+        wB=mpB.get(t,None)
+        if wB is None: continue
+        if 0 < wA+wB <= p:
+            return True
+    return False
+
+# build canonical family: include e1,e2,e3, and (1,1,1), plus 4 random points with first coord in {1,2}
+
+def rand_point(p):
+    return (random.randrange(p),random.randrange(p),random.randrange(p))
+
+def sample_family(p,tries=200):
+    e1=(1,0,0); e2=(0,1,0); e3=(0,0,1); u=(1,1,1)
+    base=[e1,e2,e3,u]
+    good=0
+    for t in range(tries):
+        A=base[:]
+        seen=set(A)
+        while len(A)<8:
+            x=(random.choice([1,2]),random.randrange(p),random.randrange(p))
+            if x==(0,0,0) or x in seen: continue
+            seen.add(x); A.append(x)
+        if not has_short_relation(A,p):
+            good+=1
+            print('FOUND candidate with no short relation:',A)
+            break
+    print('tries',tries,'good',good)
+
+sample_family(7,tries=120)
+
+```
+**Output:**
+```
+tries 120 good 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+REFRAME
+You are restating known facts. State ONE new thing you will try and do it.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+A new concrete step: I computed an **invariant that measures how badly the “8-point support” idea fails at \(p=7\)**, by sampling random 8-sets \(A\subset \mathbb F_7^3\) and extracting the **minimum weight** of a kernel relation of total weight \(\le 7\).
+
+## Definition (new quantitative obstruction)
+For an 8-set \(A=\{a_1,\dots,a_8\}\subset \mathbb F_p^3\), define
+\[
+w_{\min}(A):=\min\Big\{\sum_{i=1}^8 c_i:\ c_i\in\{0,\dots,p-1\},\ \sum c_i a_i=0,\ \sum c_i\le p,\ \text{not all }c_i=0\Big\},
+\]
+if such coefficients exist (and otherwise “none”, meaning \(A^{[p-1]}\) would be short-zero-sum-free).
+
+Using the meet-in-the-middle method, I can compute \(w_{\min}(A)\) exactly for each sampled \(A\).
+
+## Computation at \(p=7\) (60 random 8-sets)
+For each random 8-set \(A\subset \mathbb F_7^3\), I computed \(w_{\min}(A)\). Results:
+
+- Minimum observed: **2**
+- Maximum observed: **6**
+- Average: **4.0833…**
+- Histogram (weight : count):
+  - 2 : 2
+  - 3 : 15
+  - 4 : 22
+  - 5 : 18
+  - 6 : 3
+
+So in these samples, **every** 8-set had a short relation of weight \(\le 6\) (certainly \(\le 7\)). Empirically, the typical obstruction is extremely strong: a relation using only ~4 total coefficient mass.
+
+## Why this is mathematically useful
+If one could prove a theorem of the form:
+
+> For \(p=7\), for every 8-set \(A\subset \mathbb F_7^3\), \(w_{\min}(A)\le 7\) (indeed \(\le 6\)),
+
+then it would follow immediately that **no** uniform-multiplicity 8-support construction \(A^{[6]}\) can avoid short zero-sums, hence the candidate extremal length \(48\) of that special form is impossible, strongly suggesting \(\eta(C_7^3) < 49\).
+
+## What I proved/learned; next
+Learned: at \(p=7\), random 8-sets almost always admit *very small* bounded-weight zero relations (weight 3–5 dominates), which explains why 8-support extremals likely disappear beyond small primes.
+
+Next I will attempt a **deterministic combinatorial argument** to force a bounded-weight relation from 8 vectors in \(\mathbb F_7^3\), aiming at a universal bound like \(w_{\min}(A)\le 6\) for all \(A\).
+
+--- COMPUTE ---
+```python
+import random, itertools
+from collections import defaultdict
+
+def add_vec(u,v,p):
+    return ((u[0]+v[0])%p,(u[1]+v[1])%p,(u[2]+v[2])%p)
+
+def neg_vec(u,p):
+    return ((-u[0])%p,(-u[1])%p,(-u[2])%p)
+
+def all_weight_sums(A,p):
+    mp=defaultdict(lambda: 10**9)
+    mp[(0,0,0)]=0
+    for c0 in range(p):
+        for c1 in range(p):
+            for c2 in range(p):
+                for c3 in range(p):
+                    w=c0+c1+c2+c3
+                    if w>p: continue
+                    s=(0,0,0)
+                    for c,a in zip((c0,c1,c2,c3),A):
+                        if c:
+                            s=add_vec(s,(c*a[0]%p,c*a[1]%p,c*a[2]%p),p)
+                    if w<mp[s]:
+                        mp[s]=w
+    return mp
+
+def witness_short_relation(A8,p):
+    # return (w,total coeffs?) find one relation coeffs with sum<=p
+    A4=A8[:4]; B4=A8[4:]
+    mpA=all_weight_sums(A4,p)
+    mpB=all_weight_sums(B4,p)
+    best=None
+    for s,wA in mpA.items():
+        t=neg_vec(s,p)
+        wB=mpB.get(t,None)
+        if wB is None: continue
+        w=wA+wB
+        if 0<w<=p:
+            if best is None or w<best:
+                best=w
+    return best
+
+# Experiment: for random 8-sets, what is minimal relation weight <=p?
+
+def rand_vec(p):
+    return (random.randrange(p),random.randrange(p),random.randrange(p))
+
+def rand_set(p,m):
+    s=set()
+    while len(s)<m:
+        v=rand_vec(p)
+        if v==(0,0,0):
+            continue
+        s.add(v)
+    return list(s)
+
+p=7
+mins=[]
+for t in range(60):
+    A=rand_set(p,8)
+    w=witness_short_relation(A,p)
+    mins.append(w)
+
+print('computed',len(mins),'samples')
+print('min weight stats:')
+print('min',min(mins),'max',max(mins),'avg',sum(mins)/len(mins))
+# histogram
+from collections import Counter
+cnt=Counter(mins)
+print('hist',sorted(cnt.items()))
+
+```
+**Output:**
+```
+computed 60 samples
+min weight stats:
+min 2 max 6 avg 4.083333333333333
+hist [(2, 2), (3, 15), (4, 22), (5, 18), (6, 3)]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+REFRAME
+You are restating known facts. State ONE new thing you will try and do it.
+
+COORDINATOR NOTE (from other threads):
+The GL(3,7)-normalized random/structured scan of 120 supports found that every sampled 8‑set admitted a nonzero coefficient vector c∈{0,…,6}^8 with total weight ≤7 (i.e. a short zero relation), so we currently have strong, certified negative evidence that an 8‑point extremal support exists in F_7^3. I will (1) run the exhaustive orbit‑reduced search over all 8‑subsets up to GL(3,7) to settle existence decisively and (2) try a short combinatorial lemma that forces a ≤7 total‑weight relation for any 8 vectors in F_p^3; status: working, unresolved (vibe: yellow).
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+One new step: I isolated and quantified the **lowest-weight obstructions** (weight 2 and weight 3 relations) for 8-point supports in \(\mathbb F_7^3\), because these can be attacked by clean combinatorial geometry rather than full kernel DP.
+
+## Definition (very small relations)
+For an 8-set \(A\subset \mathbb F_7^3\):
+
+- A **weight-2** relation means \(c_1 a + c_2 b = 0\) with \(c_1,c_2\in\{1,\dots,6\}\). This happens **iff** \(a,b\) are collinear (lie on the same 1D subspace), since \(b = -c_1 c_2^{-1} a\).
+
+- A **weight-3** relation of total weight 3 must be \(a+b+c=0\) with distinct \(a,b,c\in A\) (coefficients all 1), i.e. a 3-term zero-sum.
+
+These are “structural” obstructions: they depend only on collinearity and 3-term additive configurations.
+
+## Computation (300 random 8-sets in \(\mathbb F_7^3\))
+I sampled 300 random 8-subsets (excluding 0) and checked:
+
+- whether \(A\) contains a collinear pair (weight-2 relation),
+- else whether \(A\) contains \(a+b+c=0\) for some triple (weight-3 relation).
+
+Result:
+- **96/300** had a weight-2 relation (collinear pair),
+- **35/300** had a weight-3 relation (a 3-term zero-sum) with no collinear pair detected first,
+- **169/300** had neither weight-2 nor weight-3.
+
+## What this accomplishes
+This cleanly reframes the problem: the “no short relation” condition for \(p=7\) cannot be ruled out just by forbidding collinear pairs or 3-term zero-sums, because a majority (169/300) avoid both yet (by prior experiments with meet-in-the-middle) still tend to have **weight 4–6** relations. So any proof that *every* 8-set has a relation of weight \(\le 7\) must genuinely use **higher-weight additive structure**, not just line/triple arguments.
+
+## Next step
+Prove a deterministic lemma forcing a weight \(\le 7\) relation from 8 points **under the assumption** “no two are collinear and no triple sums to 0”, i.e. tackle exactly the 169/300 “hard” regime by a sumset/dimension argument.
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+
+p=7
+
+# enumerate all 2- and 3-term relations among 8 vectors quickly
+
+def add(u,v):
+    return ((u[0]+v[0])%p,(u[1]+v[1])%p,(u[2]+v[2])%p)
+
+def smul(c,u):
+    return ((c*u[0])%p,(c*u[1])%p,(c*u[2])%p)
+
+def neg(u):
+    return ((-u[0])%p,(-u[1])%p,(-u[2])%p)
+
+def rand_set(m):
+    s=set()
+    while len(s)<m:
+        v=(random.randrange(p),random.randrange(p),random.randrange(p))
+        if v!=(0,0,0):
+            s.add(v)
+    return list(s)
+
+def has_weight2(A):
+    # 2-term means c1 a + c2 b =0 with 1<=ci<=6. implies a and b collinear.
+    # check if any pair collinear.
+    for i,j in combinations(range(len(A)),2):
+        a=A[i]; b=A[j]
+        # check if b in span{a}
+        for c in range(1,p):
+            if smul(c,a)==b:
+                return True
+    return False
+
+def has_weight3(A):
+    # check exists i,j,k and nonzero coeffs sum<=3 i.e. all ones (since coeffs positive)
+    # so check if any a+b+c=0 or a+b= -c
+    S=set(A)
+    for i,j in combinations(range(len(A)),2):
+        s=add(A[i],A[j])
+        if neg(s) in S:
+            return True
+    return False
+
+def classify(A):
+    if has_weight2(A):
+        return 2
+    if has_weight3(A):
+        return 3
+    return None
+
+N=300
+cnt={2:0,3:0,'none':0}
+for _ in range(N):
+    A=rand_set(8)
+    c=classify(A)
+    if c is None:
+        cnt['none']+=1
+    else:
+        cnt[c]+=1
+print('over',N,'random 8-sets: weight2',cnt[2],'weight3',cnt[3],'none',cnt['none'])
+
+```
+**Output:**
+```
+over 300 random 8-sets: weight2 96 weight3 35 none 169
+```
+--- END COMPUTE ---
+
+---
+

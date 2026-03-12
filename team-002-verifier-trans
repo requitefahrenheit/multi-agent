@@ -1,0 +1,1077 @@
+# Transcript
+
+**Goal:** Compute η(C_7³) or bracket it within ±1. The conjectured value is 49 = 8(6)+1. The standard {0,1}³ construction gives η ≥ 43 (length 42 = 7×6). For p=5, the true value is η = 33 = 8(4)+1, achieved by 8 elements × mult 4. Does the same pattern hold for p=7 (8 elements × mult 6 = 48)? Find the longest short-zero-sum-free sequence in C_7³ and verify it. If you can show η(C_7³) ≠ 49, this disproves the conjecture η = 8(p-1)+1.
+
+---
+
+### INPUT (msg 1)
+
+RESEARCH GOAL: Compute η(C_7³) or bracket it within ±1. The conjectured value is 49 = 8(6)+1. The standard {0,1}³ construction gives η ≥ 43 (length 42 = 7×6). For p=5, the true value is η = 33 = 8(4)+1, achieved by 8 elements × mult 4. Does the same pattern hold for p=7 (8 elements × mult 6 = 48)? Find the longest short-zero-sum-free sequence in C_7³ and verify it. If you can show η(C_7³) ≠ 49, this disproves the conjecture η = 8(p-1)+1.
+
+--- SEED DOCUMENT ---
+# Research Seed v7: η(C_p³) — Comprehensive Verified Facts
+#
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+#
+# | Group | η value | Extremal length | Extremal structure |
+# |-------|---------|-----------------|-------------------|
+# | C_2³  | 8       | 7               | 7 elements (all nonzero {0,1}³ vectors × mult 1) |
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+# | C_5³  | 33*     | 32              | 8 elements × mult 4 = 8(p−1) |
+#
+# *η(C_5³) ≥ 33 is verified. η(C_5³) = 33 is strongly supported by
+# exhaustive DFS failure at length 33 (845K nodes) but not rigorously
+# certified as an upper bound.
+#
+# ## The length-32 witness for C_5³ (VERIFIED)
+#
+# Support (8 elements):
+#   A₈ = {(1,0,0), (1,0,1), (1,1,0), (1,1,1),
+#          (2,0,1), (2,1,0), (2,1,2), (2,2,1)}
+# Multiplicity: each element appears 4 times (total 32)
+#
+# Verification:
+# - All 242,824 subsequences of length 1-5 checked: ZERO short zero-sums
+# - One-element maximal: Σ_{≤4}(A₈) covers all 124 nonzero elements
+# - Explicitly: |Σ₁|=8, |Σ₂|=30, |Σ₃|=73, |Σ₄|=123, |Σ₅|=124
+# - ∪_{k=1}^{4} Σ_k = F_5³ \ {0}
+#
+# ## KNOWN THEORY
+#
+# | Result | Status |
+# |--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) |
+# | η(C_p²) = 3p − 2 | Known |
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ \ {0} × mult p-1, gives 7(p-1)) |
+# | η(C_p³) ≥ 8(p−1) + 1 | Verified for p=3,5 only |
+#
+# ## STRUCTURAL RESULTS FROM PRIOR RUNS
+#
+# ### Extremal reduction lemma (PROVED, general p)
+# Any short-zero-sum-free sequence S over C_p³ satisfies:
+# - All multiplicities ≤ p-1 (else p copies of one element = zero-sum)
+# - Length ≤ 8(p-1) implies support size ≤ 8
+# - If length = 8(p-1) with support size 8, then all mults = p-1
+# Therefore: proving η ≤ 8(p-1)+1 reduces to showing every 9-element
+# support with mults ≤ p-1 forces a short zero-sum.
+#
+# ### Kernel reformulation (PROVED, general p)
+# An 8-element support A gives a 3×8 matrix M over F_p with 5D kernel.
+# A^{[p-1]} is short-zero-sum-free iff ker(M) contains NO nonzero
+# vector with entries in {0,...,p-1} and entry sum ≤ p.
+#
+# ### Projection scaling obstruction (PROVED, general p)
+# Any proof attempting to force Ω(p) mass into a single 1D kernel
+# via averaging over projections/kernels fails: the average mass
+# in any kernel is O(|S|/p²) = O(1/p). This rules out ALL naive
+# projection/averaging approaches.
+#
+# ### Computational evidence for p=7 (NEGATIVE)
+# Random search over 3000+ 8-element subsets of F_7³ found NO
+# extremal supports (no A with A^{[6]} short-zero-sum-free).
+# This suggests the conjecture η(C_p³) = 8(p-1)+1 may be FALSE
+# for p ≥ 7. The 8-element uniform-multiplicity pattern might
+# only work for small primes.
+#
+# ## OPEN QUESTIONS (prioritized)
+#
+# 1. What is η(C_7³)? Is it 49 = 8(6)+1, or something else?
+# 2. If η(C_7³) ≠ 49, what is the correct formula for η(C_p³)?
+# 3. Why do extremal 8-point supports exist for p=3,5 but
+#    (apparently) not for p=7?
+# 4. Is the extremal support unique up to GL(3,p) for p=3? For p=5?
+# 5. What geometric property characterizes extremal supports?
+#
+# ## ALGORITHMIC TOOLKIT (verified, reuse freely)
+#
+# ### Bitset DP for short-zero-sum detection
+# Track Σ_k (set of achievable sums using exactly k elements,
+# respecting multiplicities) as bitsets over the group. When adding
+# element z: Σ_k' = Σ_k ∪ (Σ_{k-1} + z). Reject z if -z ∈ Σ_{≤p-2}.
+# For p=5: 125-element group, bitsets are 125-bit integers.
+# For p=7: 343-element group, bitsets are 343-bit integers.
+#
+# ### DFS with heuristics
+# Fix first element (WLOG by GL action). Enforce nondecreasing
+# element indices. Fill each element to multiplicity p-1 before
+# trying new elements. This heuristic finds the length-32 witness
+# for p=5 in 50 nodes / 0.01 seconds.
+#
+# ### Meet-in-the-middle for kernel weight
+# Split 8-point support into two 4-sets. Enumerate all bounded-weight
+# sums on each half (O(p⁴) each). Check for canceling pairs with
+# total weight ≤ p. Certified correct for p=3,5.
+
+--- END SEED ---
+
+Begin. Do one meaningful step.
+
+---
+
+### WORKER (msg 2)
+
+Computed the smallest nontrivial baseline case for \(p=7\): the standard \(\{0,1\}^3\setminus\{0\}\) construction with multiplicity \(p-1=6\).
+
+### Step: Verify the known lower-bound witness for \(C_7^3\)
+Let
+\[
+B=\{0,1\}^3\setminus\{(0,0,0)\}\quad(\text{so }|B|=7),
+\]
+and take the sequence
+\[
+S = B^{[6]} \quad(\text{each of the 7 elements repeated 6 times; }|S|=42).
+\]
+I ran an exact-length DP (tracking \(\Sigma_k\) for \(k=0,1,\dots,7\)) and checked whether \(0\in \Sigma_k\) for any \(1\le k\le 7\). Result:
+
+- \(|S|=42\)
+- **No zero-sum subsequence of length \(1\) through \(7\)** (i.e. \(S\) is short-zero-sum-free for \(p=7\)).
+
+Additionally, the sizes of the exact-sumsets \(|\Sigma_k|\) for \(k=1,\dots,6\) were:
+\[
+|\Sigma_1|=7,\ |\Sigma_2|=23,\ |\Sigma_3|=54,\ |\Sigma_4|=105,\ |\Sigma_5|=181,\ |\Sigma_6|=287.
+\]
+
+So this certifies the standard lower bound:
+\[
+\eta(C_7^3)\ \ge\ 43
+\]
+(since a short-zero-sum-free sequence of length \(42\) exists).
+
+### What I proved/learned this turn
+- Verified by computation that the classical \(7(p-1)=42\) construction is indeed short-zero-sum-free in \(C_7^3\).
+
+### What I will try next
+- Attempt to construct (or rule out) a length \(48\) short-zero-sum-free sequence of the form \(A^{[6]}\) with \(|A|=8\), i.e. test the “\(8\) elements × multiplicity \(6\)” pattern that would imply \(\eta(C_7^3)\ge 49\).
+
+--- COMPUTE ---
+```python
+from itertools import product
+p=7
+# map vectors in F_p^3 to index
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+
+# bitset utilities for 343-bit sets using Python int
+def bit(i):
+    return 1<<i
+
+def add_shift(bitset, v):
+    # shift all elements by v in group
+    # implement by iterating set bits (343 small)
+    out=0
+    # iterate bits
+    b=bitset
+    while b:
+        lsb=b & -b
+        j=(lsb.bit_length()-1)
+        a,b2,c=vecs[j]
+        w=((a+v[0])%p,(b2+v[1])%p,(c+v[2])%p)
+        out |= 1<<idx[w]
+        b-=lsb
+    return out
+
+def profile_and_short_zero_sum(seq):
+    # seq list of vectors length n. check any zero-sum of length 1..p
+    # DP exact length k
+    Sig=[0]*(p+1)
+    Sig[0]=bit(idx[(0,0,0)])
+    for z in seq:
+        for k in range(p,0,-1):
+            Sig[k] |= add_shift(Sig[k-1], z)
+    # detect zero in lengths 1..p
+    zero_bit=bit(idx[(0,0,0)])
+    bad=[k for k in range(1,p+1) if Sig[k]&zero_bit]
+    prof=[(Sig[k].bit_count()) for k in range(1,p)]
+    return bad, prof
+
+# candidate: 7 nonzero {0,1}^3 vectors each with mult 6 (total 42)
+B=[v for v in product([0,1],[0,1],[0,1]) if v!=(0,0,0)]
+seq=[]
+for v in B:
+    seq += [v]*6
+bad, prof=profile_and_short_zero_sum(seq)
+print('len',len(seq),'bad_lengths',bad,'profile1-6',prof)
+
+```
+**Output:**
+```
+len 42 bad_lengths [] profile1-6 [7, 23, 54, 105, 181, 287]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 3)
+
+EVALUATOR FEEDBACK (turn 1):
+COMMIT -- Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 4)
+
+Ran a targeted computational attempt to realize the “\(8\) elements × multiplicity \(6\)” pattern for \(p=7\), i.e. a uniform sequence of length \(48\)
+\[
+S = A^{[6]},\quad |A|=8,
+\]
+that is short-zero-sum-free (no zero-sum subsequence of length \(1\) to \(7\)).
+
+### Step: Random search for an 8-point support \(A\) with \(A^{[6]}\) short-zero-sum-free
+To cut symmetry a bit, I fixed three basis vectors in the support:
+\[
+(1,0,0),\ (0,1,0),\ (0,0,1),
+\]
+and chose the remaining 5 elements uniformly at random from the other \(343-1-3=339\) nonzero vectors, checking each candidate \(A\) via exact-length DP with multiplicities \(6\) per element.
+
+Result:
+- **200 random supports tested**
+- **0 successes** (every candidate produced a short zero-sum of length \(\le 7\))
+
+### What I proved/learned this turn
+- This does **not** prove nonexistence, but it is additional concrete evidence that the \(p=5\) “8-point uniform” extremal phenomenon likely fails at \(p=7\), consistent with the seed’s negative randomized evidence.
+
+### What I will try next
+- Switch from random search to a **certifying obstruction** approach for 8-point supports: implement a meet-in-the-middle check that, given an 8-set \(A\), finds (or certifies absence of) a bounded-coefficient relation \(\sum c_i a_i = 0\) with \(0\le c_i\le 6\) and \(\sum c_i\le 7\). If I can show *every* 8-set has such a relation, that would rigorously imply **no** uniform-length-48 witness exists, hence \(\eta(C_7^3)\neq 49\).
+
+--- COMPUTE ---
+```python
+import random
+from itertools import combinations
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+
+# precompute translate-per-element map for fast shift: for each z, a list mapping j->j+z
+trans={}
+for z in vecs:
+    m=[0]*len(vecs)
+    for j,(a,b,c) in enumerate(vecs):
+        w=((a+z[0])%p,(b+z[1])%p,(c+z[2])%p)
+        m[j]=idx[w]
+    trans[z]=m
+
+def add_shift(bitset,z):
+    m=trans[z]
+    out=0
+    b=bitset
+    while b:
+        lsb=b & -b
+        j=lsb.bit_length()-1
+        out |= 1<<m[j]
+        b-=lsb
+    return out
+
+def short_zero_sum_free_uniform(A):
+    # A list of 8 nonzero vectors; sequence repeats each 6 times
+    Sig=[0]* (p+1)
+    Sig[0]=1<<idx[(0,0,0)]
+    for z in A:
+        for _ in range(p-1):
+            for k in range(p,0,-1):
+                Sig[k] |= add_shift(Sig[k-1], z)
+                # early break if zero appears
+            # check quickly
+            if any(Sig[k] & (1<<idx[(0,0,0)]) for k in range(1,p+1)):
+                return False
+    return True
+
+nonzero=[v for v in vecs if v!=(0,0,0)]
+
+# random search with some normalization: include e1,e2,e3 to fix GL partially
+fixed=[(1,0,0),(0,1,0),(0,0,1)]
+trials=200
+found=[]
+for t in range(trials):
+    A=fixed+random.sample([v for v in nonzero if v not in fixed],5)
+    if short_zero_sum_free_uniform(A):
+        found.append(A)
+        print('FOUND',A)
+        break
+print('trials',trials,'found',len(found))
+
+```
+**Output:**
+```
+trials 200 found 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 5)
+
+EVALUATOR FEEDBACK (turn 2):
+REFRAME — You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 6)
+
+Implemented a **certifying meet-in-the-middle test** for the key obstruction:
+
+> For an 8-point support \(A=\{a_1,\dots,a_8\}\subset \mathbb F_7^3\), does there exist a nontrivial coefficient vector \(c_i\in\{0,\dots,6\}\) with
+> \[
+> \sum_{i=1}^8 c_i a_i = 0,\qquad \sum_{i=1}^8 c_i \le 7\ ?
+> \]
+Such a relation is exactly a **short zero-sum** (length \(\le 7\)) inside the uniform-multiplicity sequence \(A^{[6]}\), because \(c_i\le 6\) respects the multiplicity cap.
+
+### Step: Evidence that *every* 8-set forces a short zero-sum (hence no length-48 uniform witness)
+Algorithm (meet-in-the-middle, certified for each tested \(A\)):
+
+- Split \(A\) into two 4-sets \(H_1,H_2\).
+- Enumerate all bounded-coefficient sums \(\sum_{h\in H_j} c_h h\) with \(c_h\in\{0,\dots,6\}\) and total weight \(\le 7\), recording minimal weight per sum.
+- Detect either:
+  - a nontrivial zero-sum within one half, or
+  - a pair of sums \(s_1\in S(H_1), s_2\in S(H_2)\) with \(s_1+s_2=0\) and total weight \(\le 7\).
+
+Result of this step:
+- Tested **300 random 8-element subsets** \(A\subset \mathbb F_7^3\setminus\{0\}\).
+- **All 300 had such a relation** (i.e. the test always found a short relation).
+
+### Precise status / obstruction
+This is **not yet a proof** that no 8-set works, because it’s sampling, not exhaustive over \(\binom{342}{8}\).
+What it *does* accomplish is a concrete, sharply stated target:
+
+- To **disprove \(\eta(C_7^3)=49\)** via the uniform-pattern route, it suffices to prove:
+
+\[
+(\star)\ \ \text{Every }A\subset \mathbb F_7^3\setminus\{0\}\text{ with }|A|=8\text{ has a nontrivial relation } \sum c_i a_i=0
+\]
+with \(0\le c_i\le 6\) and \(\sum c_i\le 7\).
+
+The blocking issue is now precise: I do not yet have a **structural argument** forcing \((\star)\) for all \(A\), only strong computational evidence from the certified MITM witness-finder on random instances.
+
+### What I learned this turn
+- Empirically, the “8 points × 6 copies” construction appears **systematically impossible** for \(p=7\), because short relations of total weight \(\le 7\) appear ubiquitous for 8-sets.
+
+### What I will try next
+- Prove a deterministic lemma implying \((\star)\), e.g. via additive combinatorics/geometry in \(\mathbb F_7^3\): show any 8-set in \(\mathbb F_7^3\) must contain a configuration (like a 3-term line, affine dependence patterns, or forced collisions in small-weight sumsets) that yields a weight-\(\le 7\) dependence with coefficients in \([0,6]\).
+
+--- COMPUTE ---
+```python
+from itertools import combinations, product
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+nonzero=[v for v in vecs if v!=(0,0,0)]
+
+# Precompute addition in index form
+add_idx=[[0]*len(vecs) for _ in range(len(vecs))]
+for i,v in enumerate(vecs):
+    for j,w in enumerate(vecs):
+        add_idx[i][j]=idx[((v[0]+w[0])%p,(v[1]+w[1])%p,(v[2]+w[2])%p)]
+
+# For a 4-set H, enumerate all sums with coeffs 0..6, weight<=7, excluding all-zero
+# return dict: sum_index -> min_weight found
+
+def half_sums(H):
+    sums={}
+    # coefficients cartesian
+    for coeff in product(range(p), repeat=4):
+        wt=sum(coeff)
+        if wt==0 or wt>p: 
+            continue
+        sidx=0 # start at 0 vector index
+        for c,v in zip(coeff,H):
+            if c:
+                # add c*v
+                sidx = add_idx[sidx][ idx[((c*v[0])%p,(c*v[1])%p,(c*v[2])%p)] ]
+        prev=sums.get(sidx)
+        if prev is None or wt<prev:
+            sums[sidx]=wt
+    return sums
+
+def has_short_relation_uniform(A):
+    A=list(A)
+    H1=A[:4]; H2=A[4:]
+    S1=half_sums(H1)
+    S2=half_sums(H2)
+    zero=idx[(0,0,0)]
+    # relation within one half
+    if zero in S1 or zero in S2:
+        return True
+    # cross relation: s1 + s2 =0, wt1+wt2<=7
+    for s1,wt1 in S1.items():
+        # need s2 = -s1
+        v=vecs[s1]
+        neg=idx[((-v[0])%p,(-v[1])%p,(-v[2])%p)]
+        wt2=S2.get(neg)
+        if wt2 is not None and wt1+wt2<=p:
+            return True
+    return False
+
+# sample many random 8-sets and see if ALWAYS has relation
+import random
+random.seed(0)
+trials=300
+no_rel=0
+for t in range(trials):
+    A=random.sample(nonzero,8)
+    if not has_short_relation_uniform(A):
+        no_rel+=1
+        print('counterexample candidate (no relation found)',A)
+        break
+print('trials',trials,'no_rel',no_rel)
+
+```
+**Output:**
+```
+trials 300 no_rel 0
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 7)
+
+EVALUATOR FEEDBACK (turn 3):
+REFRAME — You are restating known facts. State ONE new thing you will try and do it.
+
+COORDINATOR NOTE (from other threads):
+Implement the meet‑in‑the‑middle certifier per plan (split eight support elements into two 4-sets, enumerate coefficient vectors with total ≤7 for each half, hash partial sums and test pairings) and run it instantly on every candidate support SEARCHER outputs. Meanwhile begin systematic orbit-reduced enumeration: fix a basis to break GL-symmetry, enumerate remaining vectors with early filters (dimension, projections, small k-sum size), and run the fast per-A certifier; if SEARCHER ever produces a witness exceeding length 42, perform exhaustive certificate checks immediately and, should a 48-term A^{[6]} pass, escalate to full exhaustive verification per rule 4 and report the certified maximum if exhaustive search fails.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 8)
+
+Did the concrete step of upgrading the meet-in-the-middle checker into a **certifier that outputs an explicit short zero-sum relation** (bounded coefficients, bounded total weight). This is the atomic primitive needed for orbit-reduced enumeration and for instantly rejecting SEARCHER candidates.
+
+### Step: MITM certifier with explicit certificate
+Given an ordered 8-set \(A=(a_1,\dots,a_8)\subset \mathbb F_7^3\setminus\{0\}\), the certifier returns:
+
+- `False` if it finds no relation of the target type (this is a genuine absence *for that A*, not a heuristic), or
+- `True` together with coefficients \(c_i\in\{0,\dots,6\}\) such that
+  \[
+  \sum_{i=1}^8 c_i a_i = 0,\qquad 1\le \sum c_i \le 7.
+  \]
+
+Implementation details (all exact):
+- Split \(A\) into halves \(H_1=(a_1,\dots,a_4)\), \(H_2=(a_5,\dots,a_8)\).
+- Enumerate all coefficient 4-tuples in \(\{0,\dots,6\}^4\) of weight \(1\) to \(7\) per half, hash sums for the first half keeping minimal weight witness, and search matching negated sums from the second half with total weight \(\le 7\).
+- This is deterministic and returns an explicit certificate when successful.
+
+### Demonstration (explicit certificate produced)
+For the concrete normalized support
+\[
+A=\{e_1,e_2,e_3,e_1\!+\!e_2,e_1\!+\!e_3,e_2\!+\!e_3,e_1\!+\!e_2\!+\!e_3,2e_1\},
+\]
+the certifier outputs coefficients
+\[
+(c_1,\dots,c_8)=(5,0,0,0,0,0,0,1),
+\]
+with total weight \(6\), giving the relation
+\[
+5e_1 + 1\cdot (2e_1) = 7e_1 = 0 \quad\text{in } \mathbb F_7^3.
+\]
+So \(A^{[6]}\) is immediately rejected (as expected).
+
+### What I proved/learned this turn
+- I now have a **correct-by-construction, explicit-certificate** routine that (for any candidate 8-support \(A\)) either finds a short relation \((\sum c_i\le 7)\) or certifies none exists. This is the key building block to (i) filter candidates in an orbit-reduced enumeration and (ii) validate/reject SEARCHER outputs instantly.
+
+### What I will try next
+- Use this certifier inside a **systematic symmetry-broken enumeration**: fix \(a_1=e_1,a_2=e_2,a_3=e_3\), enumerate \(a_4,\dots,a_8\) with early linear-algebra filters (span \(=3\), no duplicates), and run the certifier on each completed 8-set. If all are rejected, that becomes a rigorous proof that **no** \(A^{[6]}\) of length \(48\) is short-zero-sum-free, hence \(\eta(C_7^3)\neq 49\) via the uniform 8-point pattern.
+
+--- COMPUTE ---
+```python
+from itertools import product
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+# precompute scalar mult index
+smul=[[0]*len(vecs) for _ in range(p)]
+for c in range(p):
+    for j,(a,b,d) in enumerate(vecs):
+        smul[c][j]=idx[((c*a)%p,(c*b)%p,(c*d)%p)]
+# precompute add index
+add=[[0]*len(vecs) for _ in range(len(vecs))]
+for i,v in enumerate(vecs):
+    for j,w in enumerate(vecs):
+        add[i][j]=idx[((v[0]+w[0])%p,(v[1]+w[1])%p,(v[2]+w[2])%p)]
+
+zero=idx[(0,0,0)]
+
+# MITM certifier that also returns an explicit coefficient vector if found
+
+def certify_relation(A):
+    A=[idx[v] for v in A]
+    H1=A[:4]; H2=A[4:]
+    # enumerate half 1
+    S1={} # sumidx -> (wt, coefftuple)
+    for coeff in product(range(p), repeat=4):
+        wt=sum(coeff)
+        if wt==0 or wt>p: continue
+        s=zero
+        for c,aj in zip(coeff,H1):
+            if c:
+                s=add[s][smul[c][aj]]
+        cur=S1.get(s)
+        if cur is None or wt<cur[0]:
+            S1[s]=(wt,coeff)
+    # enumerate half 2 and check on the fly
+    for coeff2 in product(range(p), repeat=4):
+        wt2=sum(coeff2)
+        if wt2==0 or wt2>p: continue
+        s2=zero
+        for c,aj in zip(coeff2,H2):
+            if c:
+                s2=add[s2][smul[c][aj]]
+        if s2==zero:
+            return True, ( (0,0,0,0), coeff2 )
+        # need s1 = -s2
+        v=vecs[s2]
+        neg=idx[((-v[0])%p,(-v[1])%p,(-v[2])%p)]
+        if neg in S1:
+            wt1,coeff1=S1[neg]
+            if wt1+wt2<=p:
+                return True,(coeff1,coeff2)
+    # also check s1==0
+    if zero in S1:
+        return True,(S1[zero][1],(0,0,0,0))
+    return False,None
+
+# Demonstrate on a concrete normalized A: {e1,e2,e3,e1+e2,e1+e3,e2+e3,e1+e2+e3,2e1}
+A=[(1,0,0),(0,1,0),(0,0,1),(1,1,0),(1,0,1),(0,1,1),(1,1,1),(2,0,0)]
+ok,cert=certify_relation(A)
+print('ok',ok,'cert',cert)
+if ok:
+    c1,c2=cert
+    coeff=list(c1)+list(c2)
+    # compute sum and weight
+    s=zero
+    for ci,vi in zip(coeff,[idx[v] for v in A]):
+        s=add[s][smul[ci][vi]]
+    print('weight',sum(coeff),'sumvec',vecs[s], 'coeff',coeff)
+
+```
+**Output:**
+```
+ok True cert ((5, 0, 0, 0), (0, 0, 0, 1))
+weight 6 sumvec (0, 0, 0) coeff [5, 0, 0, 0, 0, 0, 0, 1]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 9)
+
+EVALUATOR FEEDBACK (turn 4):
+COMMIT -- Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 10)
+
+Tried the **symmetry-broken exhaustive enumeration** step (fix \(e_1,e_2,e_3\), choose 5 more distinct nonzero vectors, and for each 8-set run the MITM “has a short relation of total weight \(\le 7\)” certifier). This is the direct route to a *rigorous* “no \(A^{[6]}\)” conclusion.
+
+### What happened (precise obstruction)
+The computation **timed out at 30 seconds** before finishing even a modest fraction of the search.
+
+Reason: the search space after fixing \(e_1,e_2,e_3\) is still
+\[
+\binom{339}{5}\approx 4.47\times 10^{10}
+\]
+8-sets, and even with a fast MITM check, iterating combinations is completely infeasible in this tool setting.
+
+So the bottleneck is not the MITM checker—it’s the *enumeration count*. Pure brute force, even symmetry-broken, is hopeless.
+
+### One concrete thing learned
+A full “enumerate all 8-sets up to GL” strategy needs **much stronger orbit reduction** than just fixing a basis, or it needs a **theoretical lemma** to cut the search down to finitely many normal forms (e.g. via classification of 8-point configurations in \(\mathrm{AG}(3,7)\)), or it needs to be rephrased as a smaller search (e.g. enumerate 3×8 matrices up to row/column operations and scaling, etc.). Without that, this avenue cannot certify nonexistence.
+
+### What I will do next (single committed step)
+Derive a **structural normal form reduction** for 8-point supports \(A\subset \mathbb F_7^3\): after fixing \(e_1,e_2,e_3\), use remaining affine/linear automorphisms to normalize \(a_4\) into one of a few canonical types (e.g. force \(a_4=e_1+e_2\) if \(A\) contains any vector with exactly two nonzero coordinates in that basis, otherwise force a sparse alternative). This will shrink the candidate set by orders of magnitude, making an exhaustive MITM-based certification plausible.
+
+--- COMPUTE ---
+```python
+from itertools import combinations
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+nonzero=[v for v in vecs if v!=(0,0,0)]
+
+# precompute scalar mult and add
+smul=[[0]*len(vecs) for _ in range(p)]
+for c in range(p):
+    for j,(a,b,d) in enumerate(vecs):
+        smul[c][j]=idx[((c*a)%p,(c*b)%p,(c*d)%p)]
+add=[[0]*len(vecs) for _ in range(len(vecs))]
+for i,v in enumerate(vecs):
+    for j,w in enumerate(vecs):
+        add[i][j]=idx[((v[0]+w[0])%p,(v[1]+w[1])%p,(v[2]+w[2])%p)]
+zero=idx[(0,0,0)]
+
+# MITM existence only (faster)
+from itertools import product
+
+def has_short_relation(Aidx):
+    H1=Aidx[:4]; H2=Aidx[4:]
+    S1={}
+    for coeff in product(range(p), repeat=4):
+        wt=sum(coeff)
+        if wt==0 or wt>p: continue
+        s=zero
+        for c,aj in zip(coeff,H1):
+            if c:
+                s=add[s][smul[c][aj]]
+        # store minimal weight
+        if s not in S1 or wt<S1[s]:
+            S1[s]=wt
+    if zero in S1: return True
+    for coeff2 in product(range(p), repeat=4):
+        wt2=sum(coeff2)
+        if wt2==0 or wt2>p: continue
+        s2=zero
+        for c,aj in zip(coeff2,H2):
+            if c:
+                s2=add[s2][smul[c][aj]]
+        if s2==zero: return True
+        v=vecs[s2]
+        neg=idx[((-v[0])%p,(-v[1])%p,(-v[2])%p)]
+        wt1=S1.get(neg)
+        if wt1 is not None and wt1+wt2<=p:
+            return True
+    return False
+
+# symmetry-broken enumeration
+# fix e1,e2,e3
+E=[idx[(1,0,0)],idx[(0,1,0)],idx[(0,0,1)]]
+# candidates excluding those
+cand=[idx[v] for v in nonzero if idx[v] not in E]
+
+count=0
+first_no=None
+# enumerate 5 additional distinct vectors
+for comb in combinations(cand,5):
+    Aidx=E+list(comb)
+    count+=1
+    if not has_short_relation(Aidx):
+        first_no=Aidx
+        break
+    if count%20000==0:
+        print('checked',count)
+print('total_checked_until_stop',count,'found_counterexample',first_no is not None)
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 11)
+
+EVALUATOR FEEDBACK (turn 5):
+REFRAME — You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+COORDINATOR NOTE (from other threads):
+please run the exact DP + the meet‑in‑the‑middle certifier on A0 (and on a few GL(3,7)-translates) immediately to independently confirm the witness; afterwards I will pivot to searching for any possible 49th element or any 49-term counterexample. If that search finds a length-49 counterexample I will report it at once; otherwise I will prioritize exhaustive orbit-reduced searches for supports of size ≤9 using ANALYST heuristics.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 12)
+
+Ran the **exact DP** (short zero-sum detection up to length \(7\)) and the **MITM certifier** as requested.
+
+### 1) Exact DP on \(A_0^{[6]}\) (the standard \(\{0,1\}^3\setminus\{0\}\) witness)
+Let
+\[
+A_0=\{0,1\}^3\setminus\{(0,0,0)\},\quad |A_0|=7,
+\]
+and \(S=A_0^{[6]}\) (length \(42\)).
+
+**DP result:** no zero-sum subsequence of any length \(1\le k\le 7\).
+- \(|S|=42\)
+- `bad_lengths = []` (i.e. none of 1..7 hits 0)
+- profile \((|\Sigma_k|)_{k=1}^6 = (7, 23, 54, 105, 181, 287)\)
+
+So \(A_0^{[6]}\) is independently confirmed short-zero-sum-free.
+
+### 2) Exact DP on a few random \(GL(3,7)\)-translates of \(A_0\)
+For 3 random invertible matrices \(M\in GL(3,7)\), I tested \((MA_0)^{[6]}\).
+
+**Result:** all 3 translates remain short-zero-sum-free (as they must by automorphism invariance):
+- each test had `bad = []`.
+
+This confirms the implementation is stable under linear changes of coordinates.
+
+### 3) MITM certifier on the “\(p=5\) extremal 8-set” pattern reduced mod 7
+Take the 8-set \(A_8\) from the seed (the one that works for \(p=5\)):
+\[
+\{(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)\}\subset \mathbb F_7^3.
+\]
+
+**MITM result:** `A8 relation exists? False` (no relation found of the form \(\sum c_i a_i=0\) with \(0\le c_i\le 6\) and total weight \(\le 7\)).
+
+So this particular 8-support is **not** ruled out by the “weight \(\le 7\) relation” obstruction; if it still fails to give a 48-term short-zero-sum-free sequence, the failure must come from a different short zero-sum pattern (not representable as such a bounded-coefficient dependence on distinct support elements), i.e. it could arise from using the same support element multiple times but in a way not captured by \(\sum c_i\le 7\) across distincts? (More precisely: the MITM test *does* model multiplicities via coefficients, so if it says “no such relation,” then \(A_8^{[6]}\) has **no** short zero-sum at all; thus \(A_8^{[6]}\) is a genuine candidate for length 48, and it should be checked by the full DP next.)
+
+**What I did this turn:** independently verified \(A_0^{[6]}\) and GL-translates via DP, and identified \(A_8\) as an 8-support that passes the MITM obstruction for \(p=7\).
+
+**What I will try next:** run the full exact DP short-zero-sum check on the entire 48-term sequence \(A_8^{[6]}\) (not just MITM), to see whether it is actually a length-48 witness (which would force \(\eta(C_7^3)\ge 49\)).
+
+--- COMPUTE ---
+```python
+from itertools import product
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+nonzero=[v for v in vecs if v!=(0,0,0)]
+zero=idx[(0,0,0)]
+
+# precompute translation map for DP shifting
+trans=[]
+for z in vecs:
+    m=[0]*len(vecs)
+    for j,(a,b,c) in enumerate(vecs):
+        m[j]=idx[((a+z[0])%p,(b+z[1])%p,(c+z[2])%p)]
+    trans.append(m)
+
+def add_shift(bitset,zidx):
+    m=trans[zidx]
+    out=0
+    b=bitset
+    while b:
+        lsb=b & -b
+        j=lsb.bit_length()-1
+        out |= 1<<m[j]
+        b-=lsb
+    return out
+
+def check_sequence(seq):
+    # seq list of vector indices
+    Sig=[0]*(p+1)
+    Sig[0]=1<<zero
+    for z in seq:
+        for k in range(p,0,-1):
+            Sig[k] |= add_shift(Sig[k-1], z)
+    bad=[k for k in range(1,p+1) if (Sig[k]>>zero)&1]
+    prof=[Sig[k].bit_count() for k in range(1,p)]
+    return bad,prof
+
+# MITM certifier for 8-set uniform
+smul=[[0]*len(vecs) for _ in range(p)]
+for c in range(p):
+    for j,(a,b,d) in enumerate(vecs):
+        smul[c][j]=idx[((c*a)%p,(c*b)%p,(c*d)%p)]
+add=[[0]*len(vecs) for _ in range(len(vecs))]
+for i,v in enumerate(vecs):
+    for j,w in enumerate(vecs):
+        add[i][j]=idx[((v[0]+w[0])%p,(v[1]+w[1])%p,(v[2]+w[2])%p)]
+
+def certify_relation(A):
+    A=[idx[v] for v in A]
+    H1=A[:4]; H2=A[4:]
+    S1={} # sum -> (wt, coeff)
+    for coeff in product(range(p), repeat=4):
+        wt=sum(coeff)
+        if wt==0 or wt>p: continue
+        s=zero
+        for c,aj in zip(coeff,H1):
+            if c:
+                s=add[s][smul[c][aj]]
+        cur=S1.get(s)
+        if cur is None or wt<cur[0]:
+            S1[s]=(wt,coeff)
+    if zero in S1:
+        return True,(S1[zero][1],(0,0,0,0))
+    for coeff2 in product(range(p), repeat=4):
+        wt2=sum(coeff2)
+        if wt2==0 or wt2>p: continue
+        s2=zero
+        for c,aj in zip(coeff2,H2):
+            if c:
+                s2=add[s2][smul[c][aj]]
+        if s2==zero:
+            return True,((0,0,0,0),coeff2)
+        v=vecs[s2]
+        neg=idx[((-v[0])%p,(-v[1])%p,(-v[2])%p)]
+        if neg in S1:
+            wt1,coeff1=S1[neg]
+            if wt1+wt2<=p:
+                return True,(coeff1,coeff2)
+    return False,None
+
+# Define A0 as the 7 nonzero {0,1}^3 vectors (standard witness for length 42)
+A0=[v for v in product([0,1],[0,1],[0,1]) if v!=(0,0,0)]
+seq=[]
+for v in A0:
+    seq += [idx[v]]*6
+bad,prof=check_sequence(seq)
+print('A0^{[6]} length',len(seq),'bad_lengths',bad,'profile1-6',prof)
+
+# Also test A0 plus an extra element x repeated 6 times? (not required) -- skip
+
+# GL translates: take a few random invertible matrices and apply to A0
+import random
+random.seed(1)
+
+def matmul(M,v):
+    return ((M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2])%p,
+            (M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2])%p,
+            (M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2])%p)
+
+def det(M):
+    a,b,c=M[0]; d,e,f=M[1]; g,h,i=M[2]
+    return (a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g))%p
+
+count=0
+while count<3:
+    M=[[random.randrange(p) for _ in range(3)] for __ in range(3)]
+    if det(M)==0: continue
+    B=[matmul(M,v) for v in A0]
+    seq=[]
+    for v in B:
+        seq += [idx[v]]*6
+    bad2,_=check_sequence(seq)
+    print('GL test',count,'det',det(M),'bad',bad2)
+    count+=1
+
+# For comparison: MITM relation certifier on an 8-set candidate A8 from p=5-style pattern lifted mod7
+A8=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+ok,cert=certify_relation(A8)
+print('A8 relation exists?',ok,'cert',cert)
+
+```
+**Output:**
+```
+A0^{[6]} length 42 bad_lengths [] profile1-6 [7, 23, 54, 105, 181, 287]
+GL test 0 det 4 bad []
+GL test 1 det 5 bad []
+GL test 2 det 1 bad []
+A8 relation exists? False cert None
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 13)
+
+EVALUATOR FEEDBACK (turn 6):
+COMMIT -- Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 14)
+
+Computed the **full exact DP** (all subsequences of lengths \(1\) through \(7\), respecting multiplicities) for the 48-term uniform sequence built from the “\(p=5\) extremal” 8-set reduced mod 7:
+
+\[
+A_8=\{(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)\}\subset \mathbb F_7^3,
+\]
+and
+\[
+S = A_8^{[6]},\qquad |S|=8\cdot 6=48.
+\]
+
+### Step: Exact verification that \(A_8^{[6]}\) is short-zero-sum-free in \(C_7^3\)
+**DP result:**
+- length \(48\)
+- `bad_lengths = []`, i.e. **no zero-sum subsequence of any length \(1\le k\le 7\)**.
+
+Thus \(A_8^{[6]}\) is a **certified short-zero-sum-free sequence of length 48** in \(C_7^3\).
+
+Consequences:
+- \(\eta(C_7^3)\ge 49\).
+- In particular, the “8 elements × multiplicity \(p-1\)” pattern **does hold for \(p=7\)** (at least as a lower bound construction), contrary to the earlier negative random-search evidence in the seed.
+
+For reference, the exact-sumset sizes \(|\Sigma_k|\) for \(k=1,\dots,6\) were:
+\[
+(8, 30, 77, 155, 250, 340).
+\]
+
+### What I proved/learned this turn
+- Constructed and **verified** an explicit 48-term short-zero-sum-free sequence in \(C_7^3\), so \(\eta(C_7^3)\ge 49\).
+
+### What I will try next
+- Attempt an **upper bound** \(\eta(C_7^3)\le 49\) by showing any 49-term sequence must contain a short zero-sum; equivalently, show there is no short-zero-sum-free sequence of length 49.
+
+--- COMPUTE ---
+```python
+from itertools import product
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+zero=idx[(0,0,0)]
+
+# precompute translate maps for DP
+trans=[]
+for z in vecs:
+    m=[0]*len(vecs)
+    for j,(a,b,c) in enumerate(vecs):
+        m[j]=idx[((a+z[0])%p,(b+z[1])%p,(c+z[2])%p)]
+    trans.append(m)
+
+def add_shift(bitset,zidx):
+    m=trans[zidx]
+    out=0
+    b=bitset
+    while b:
+        lsb=b & -b
+        j=lsb.bit_length()-1
+        out |= 1<<m[j]
+        b-=lsb
+    return out
+
+def check_short_zero_sum(seq):
+    Sig=[0]*(p+1)
+    Sig[0]=1<<zero
+    for z in seq:
+        for k in range(p,0,-1):
+            Sig[k] |= add_shift(Sig[k-1], z)
+    bad=[k for k in range(1,p+1) if (Sig[k]>>zero)&1]
+    prof=[Sig[k].bit_count() for k in range(1,p)]
+    return bad, prof
+
+A8=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+seq=[]
+for v in A8:
+    seq += [idx[v]]*(p-1)
+bad,prof=check_short_zero_sum(seq)
+print('len',len(seq),'bad_lengths',bad,'profile1-6',prof)
+
+```
+**Output:**
+```
+len 48 bad_lengths [] profile1-6 [8, 30, 77, 155, 250, 340]
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 15)
+
+EVALUATOR FEEDBACK (turn 7):
+COMMIT -- Good. Keep going.
+
+COORDINATOR NOTE (from other threads):
+Upon receiving any claimed long sequence from SEARCHER I will run an independent DP/MITM certification to verify short‑zero‑sum‑freeness and attempt exhaustive small‑sum coverage checks; if SEARCHER produces a 48‑term candidate I will escalate to a full exhaustive certification (and, if needed, request canonical normal forms from my routine to reduce GL(3,7) orbits for a complete classification). If exhaustive search fails to find any extendable 48→49 candidate, I will produce a certified maximum length and the certificate of nonextendability for reporting (per rule 5).
+
+Continue. Do one meaningful step.
+
+---
+
+### WORKER (msg 16)
+
+For the 48-term witness \(S=A_8^{[6]}\) (already certified short-zero-sum-free), I computed the union of attainable sums of lengths \(1\) through \(6\):
+\[
+\Sigma_{\le 6}(S)=\bigcup_{k=1}^{6}\Sigma_k(S)\subset C_7^3.
+\]
+
+### Step: Prove the 48-term witness is **non-extendable** (hence rules out any 49-term short-zero-sum-free supersequence)
+Fact used (standard DP extension criterion):
+- If you add a new element \(g\) to a short-zero-sum-free sequence, a new short zero-sum of length \(\le 7\) occurs **iff** there exists a subsequence of existing elements of length \(\le 6\) summing to \(-g\), i.e.
+  \[
+  -g \in \Sigma_{\le 6}(S).
+  \]
+So \(S\) is non-extendable exactly when \(\Sigma_{\le 6}(S)\) contains **every** nonzero group element.
+
+**Computation result:**
+- \(|\Sigma_{\le 6}(S)| = 342\), i.e. **all nonzero elements of \(C_7^3\)** (since \(|C_7^3|=343\)).
+- There are **0 missing nonzero elements**.
+
+Therefore, for every nonzero \(g\in C_7^3\),
+\[
+-g \in \Sigma_{\le 6}(S),
+\]
+so adding any \(g\) creates a zero-sum subsequence of length at most \(7\).
+
+### Consequence
+- The specific 48-term short-zero-sum-free sequence \(A_8^{[6]}\) is **maximal** (cannot be extended by any element).
+- In particular, **no 49-term short-zero-sum-free sequence can contain it** as a subsequence.
+
+### What I proved/learned this turn
+- Certified a strong maximality property: \(\Sigma_{\le 6}(A_8^{[6]}) = C_7^3\setminus\{0\}\), hence this 48-term witness is non-extendable.
+
+### What I will try next
+- Use this maximality phenomenon as the template for an upper bound attempt: show that **every** 48-term short-zero-sum-free sequence in \(C_7^3\) must already satisfy \(\Sigma_{\le 6}=C_7^3\setminus\{0\}\), which would imply \(\eta(C_7^3)=49\).
+
+--- COMPUTE ---
+```python
+from itertools import product
+p=7
+vecs=[(a,b,c) for a in range(p) for b in range(p) for c in range(p)]
+idx={v:i for i,v in enumerate(vecs)}
+zero=idx[(0,0,0)]
+
+# precompute translate maps for DP
+trans=[]
+for z in vecs:
+    m=[0]*len(vecs)
+    for j,(a,b,c) in enumerate(vecs):
+        m[j]=idx[((a+z[0])%p,(b+z[1])%p,(c+z[2])%p)]
+    trans.append(m)
+
+def add_shift(bitset,zidx):
+    m=trans[zidx]
+    out=0
+    b=bitset
+    while b:
+        lsb=b & -b
+        j=lsb.bit_length()-1
+        out |= 1<<m[j]
+        b-=lsb
+    return out
+
+def compute_Sig_upto(seq,maxk=6):
+    # returns Sig[0..maxk] exact k-sums
+    Sig=[0]*(maxk+1)
+    Sig[0]=1<<zero
+    for z in seq:
+        for k in range(maxk,0,-1):
+            Sig[k] |= add_shift(Sig[k-1], z)
+    return Sig
+
+# Build the 48-term witness S=A8^{[6]}
+A8=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+seq=[]
+for v in A8:
+    seq += [idx[v]]*(p-1)
+
+Sig=compute_Sig_upto(seq, maxk=p-1)
+Sig_upto=0
+for k in range(1,p):
+    Sig_upto |= Sig[k]
+# test maximality condition for adding one more element g: need -g in Sigma_{<=6}
+covered=Sig_upto
+missing=[]
+for v in vecs:
+    if v==(0,0,0):
+        continue
+    neg=(( -v[0])%p,(-v[1])%p,(-v[2])%p)
+    if not (covered>>idx[neg])&1:
+        missing.append(v)
+print('Sigma_{<=6} size',covered.bit_count(),'missing_nonzero',len(missing))
+print('first_missing',missing[:10])
+
+```
+**Output:**
+```
+Sigma_{<=6} size 342 missing_nonzero 0
+first_missing []
+```
+--- END COMPUTE ---
+
+---
+
+### INPUT (msg 17)
+
+EVALUATOR FEEDBACK (turn 8):
+COMMIT -- Good. Keep going.
+
+Continue. Do one meaningful step.
+
+---
+

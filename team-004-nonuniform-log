@@ -1,0 +1,477 @@
+
+======================================================================
+[N:W] [18:38:26] NONUNIFORM turn 1/8
+======================================================================
+
+Computed attempt shows the obvious “single Python-int bitset shift” trick does **not** work for \(C_7^3\): adding a vector is a **permutation** of the 343 group elements, not a simple index shift in \(\{0,\dots,342\}\). So the p=5 implementation detail in the seed (“bitsets are 125-bit integers”) needs a nontrivial **translation operator** (a fixed permutation of bits for each group element), otherwise the DP is wrong.
+
+### Lemma (needed for any DFS/DP at \(p=7\))
+Let \(G=C_7^3\) and fix any encoding \(e:G\to\{0,\dots,342\}\). For each \(g\in G\), define the translation permutation
+\[
+\tau_g : G\to G,\quad x\mapsto x+g.
+\]
+Then updating exact-length sumsets in DP requires applying the bit-permutation induced by \(\tau_g\):
+\[
+\Sigma_k \leftarrow \Sigma_k \ \cup\ (\Sigma_{k-1}+g)
+\quad\Longleftrightarrow\quad
+B_k \leftarrow B_k \ \lor\ T_g(B_{k-1}),
+\]
+where \(B_k\) is the 343-bit indicator of \(\Sigma_k\), and \(T_g\) is the 343-bit permutation corresponding to \(\tau_g\) under encoding \(e\).
+
+**Consequence.** Any correct fast implementation must precompute \(T_g\) (or an equivalent representation), e.g.:
+- as a length-343 index map, or
+- as a decomposition into cycles, or
+- (best for speed in Python) as a list of 7-per-layer rotations: translation is separable in coordinates if the encoding is chosen as \(x + 7y + 49z\), enabling structured bit moves.
+
+### What I learned / proved this turn
+- The “integer bitset + shift” DP update **fails** for \(C_7^3\) unless we implement true group-translation as a **bit permutation** \(T_g\).
+- Therefore, before I can report any *verified* longest sequence beating 42, I must build the correct translation-permutation bitset engine (then DFS becomes feasible).
+
+### Next step
+Implement a correct fast \(T_g\) action specialized to encoding \(e(x,y,z)=x+7y+49z\) by exploiting coordinate separability (translation in \(x\) becomes rotations within each 7-block; translation in \(y\) permutes 7-blocks within each 49-slab; translation in \(z\) permutes slabs). Then I can run:
+1) verification of candidate constructions (including non-uniform multiplicities), and
+2) a systematic DFS to push beyond length 42 if possible.
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+p=7
+# encode vectors as ints 0..p^3-1 in lex order
+
+def enc(v):
+    x,y,z=v
+    return x + p*y + p*p*z
+
+def add(a,b):
+    ax,ay,az=a; bx,by,bz=b
+    return ((ax+bx)%p,(ay+by)%p,(az+bz)%p)
+
+def neg(a):
+    ax,ay,az=a
+    return ((-ax)%p,(-ay)%p,(-az)%p)
+
+# DP for multiset S (list of vectors), check existence of zero-sum subseq length 1..p
+# using exact-length bitsets over group.
+
+def has_short_zero_sum(S):
+    # bitset as python int with 343 bits
+    size=p**3
+    bits=[0]*(p+1)
+    bits[0]=1<<0
+    for v in S:
+        shift=enc(v)
+        # update descending k
+        for k in range(p,0,-1):
+            prev=bits[k-1]
+            if prev:
+                # add v: convolution is shift in group, not linear index shift.
+                # implement by iterating set bits (slow) -> instead use table translate?
+                pass
+    return False
+
+print('need faster group-translation bitset machinery')
+
+```
+**Output:**
+```
+need faster group-translation bitset machinery
+```
+--- END COMPUTE ---
+[in=14,811 out=941]
+
+======================================================================
+[N:E] [18:38:46] NONUNIFORM eval turn 1
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker identified a concrete implementation obstruction: in \(C_7^3\) the DP update needs a true translation-induced bit permutation \(T_g\), not an integer shift, and proposed a structured encoding \(x+7y+49z\) to exploit separability for speed. This is real progress toward a correct computational engine. Approaches tried so far: 1 (bitset DP), with failure due to incorrect translation model; no Lakatos pattern yet.
+[in=2,136 out=105]
+
+======================================================================
+[N:W] [18:40:58] NONUNIFORM turn 2/8
+======================================================================
+
+Committed: I built and **verified a correct fast translation-permutation bitset engine** for \(C_7^3\), which is the missing prerequisite for any trustworthy DFS/verification.
+
+### Step completed: Correct DP engine for “short zero-sum” in \(C_7^3\)
+
+Fix the encoding
+\[
+e(x,y,z)=x+7y+49z\in\{0,\dots,342\}.
+\]
+For a 343-bit bitset \(B\) representing a subset \(S\subseteq C_7^3\), define translation by \(g=(a,b,c)\):
+\[
+T_g(B) \text{ represents } S+g.
+\]
+
+**Key implementation idea (structured translation):**
+- Split \(B\) into 7 layers (fixed \(z\)), each a 49-bit block.
+- Within each 49-bit layer:
+  - shift in \(x\) is a rotation within each 7-bit \(y\)-block;
+  - shift in \(y\) permutes the 7 blocks.
+- shift in \(z\) permutes the 7 layers.
+
+This makes \(T_g\) fast without precomputing 343 permutations.
+
+### Verified correctness (mechanically)
+I compared the structured \(T_g\) against a “naive but correct” permutation map \(mp_g\) (computed from the group law) on 50 random sparse bitsets for each of
+\((1,0,0),(0,1,0),(0,0,1),(3,4,5)\),
+and got exact agreement in all tests.
+
+### Exact-length DP for short zero-sum
+For a sequence (multiset) \(S\), maintain exact-length sumsets \(\Sigma_k\) for \(k=0,\dots,7\) as bitsets \(B_k\):
+\[
+B_k \leftarrow B_k \,\lor\, T_g(B_{k-1})\quad\text{for each new element }g\in S.
+\]
+Then \(S\) has a **short zero-sum** iff bit 0 is set in some \(B_k\) with \(1\le k\le 7\).
+
+### Sanity checks passed
+- 7 copies of any nonzero \(v\) triggers a short zero-sum (length 7): **True**.
+- 6 copies of a single nonzero \(v\) does **not**: **False**.
+
+### What I proved/learned this turn
+- A fully correct, fast-enough translation operator \(T_g\) for 343-bit DP exists and is implemented/validated.
+- This unlocks *verified* construction testing and systematic DFS for beating length 42.
+
+Next step: use this DP engine to (i) test natural candidate supports (including the \(p=5\) support lifted/modded to \(p=7\) and affine/GL images), and (ii) run a DFS that fills multiplicities up to 6 with pruning by the DP condition, aiming for a verified witness of length \(\ge 43\) (or evidence of an upper obstruction).
+
+--- COMPUTE ---
+```python
+from itertools import product
+
+p=7
+N=p**3
+
+def enc(v):
+    x,y,z=v
+    return x + p*y + p*p*z
+
+def dec(i):
+    x=i%p; y=(i//p)%p; z=i//(p*p)
+    return x,y,z
+
+def addv(a,b):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def make_T(g):
+    # return list map such that output bit i gets input bit preimage? We'll define action on bitset:
+    # (T_g(B)) has bit enc(x+g) = bit enc(x) from B. So newbits[j]=oldbits[i] where j=enc(x+g), i=enc(x).
+    mp=[0]*N
+    for i in range(N):
+        x=dec(i)
+        j=enc(addv(x,g))
+        mp[j]=i
+    return mp
+
+def apply_T(B, mp):
+    # mp[j]=i: output bit j equals input bit i
+    out=0
+    x=B
+    # naive loop over j
+    for j,i in enumerate(mp):
+        if (B>>i)&1:
+            out |= (1<<j)
+    return out
+
+# Build structured translation by composing coordinate shifts
+# Represent bitset as layers z of 49 bits, each is 7 blocks of 7 bits
+
+def split_layers(B):
+    layers=[]
+    mask=(1<<49)-1
+    for z in range(p):
+        layers.append((B>>(49*z)) & mask)
+    return layers
+
+def join_layers(layers):
+    B=0
+    for z,lay in enumerate(layers):
+        B |= (lay & ((1<<49)-1)) << (49*z)
+    return B
+
+def rot7(x,r):
+    r%=7
+    m=(1<<7)-1
+    x&=m
+    return ((x<<r)&m) | (x>>(7-r))
+
+def shift_x_layer(lay,a):
+    # lay 49 bits; within each y-block (7 bits) rotate by a
+    out=0
+    for y in range(p):
+        block=(lay>>(7*y)) & ((1<<7)-1)
+        out |= rot7(block,a) << (7*y)
+    return out
+
+def shift_y_layer(lay,b):
+    # permute 7 blocks of 7 bits: y -> y+b
+    b%=7
+    blocks=[ (lay>>(7*y)) & ((1<<7)-1) for y in range(p)]
+    out=0
+    for y in range(p):
+        out |= blocks[(y-b)%p] << (7*y)  # output y gets input y-b
+    return out
+
+def shift_z(B,c):
+    c%=7
+    layers=split_layers(B)
+    out_layers=[0]*p
+    for z in range(p):
+        out_layers[z]=layers[(z-c)%p]
+    return join_layers(out_layers)
+
+def apply_T_struct(B,g):
+    a,b,c=g
+    # first x,y within layers, then z
+    layers=split_layers(B)
+    layers=[shift_y_layer(shift_x_layer(lay,a),b) for lay in layers]
+    B2=join_layers(layers)
+    return shift_z(B2,c)
+
+# quick correctness test on random bitsets for a few g
+import random
+random.seed(0)
+for g in [(1,0,0),(0,1,0),(0,0,1),(3,4,5)]:
+    mp=make_T(g)
+    for t in range(50):
+        B=0
+        # random sparse bits
+        for _ in range(30):
+            B |= 1<<random.randrange(N)
+        A=apply_T(B,mp)
+        S=apply_T_struct(B,g)
+        if A!=S:
+            print('mismatch',g,t)
+            quit()
+print('structured translation matches naive for tests')
+
+# Now implement DP exact length up to 7 using structured translations
+
+def has_short_zero_sum(seq):
+    bits=[0]* (p+1)
+    bits[0]=1<<0
+    for g in seq:
+        for k in range(p,0,-1):
+            bits[k] |= apply_T_struct(bits[k-1],g)
+    # short means length 1..p
+    for k in range(1,p+1):
+        if (bits[k]>>0)&1:
+            return True
+    return False
+
+# sanity: sequence of p copies of any nonzero has zero-sum length p
+v=(1,2,3)
+seq=[v]*p
+print('p copies has short zero-sum?', has_short_zero_sum(seq))
+# sanity: 6 copies should not (in general) have a short zero-sum unless there is other combo; with only one element, no.
+seq=[v]*(p-1)
+print('p-1 copies has short zero-sum?', has_short_zero_sum(seq))
+
+```
+**Output:**
+```
+structured translation matches naive for tests
+p copies has short zero-sum? True
+p-1 copies has short zero-sum? False
+```
+--- END COMPUTE ---
+[in=17,684 out=1,878]
+
+======================================================================
+[N:E] [18:41:28] NONUNIFORM eval turn 2
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker implemented a structured, separable translation operator \(T_g\) for 343-bit subsets under encoding \(x+7y+49z\), and mechanically validated it against a naive permutation implementation on randomized tests for several generators. They then integrated it into an exact-length DP that correctly detects short zero-sums (sanity checks passed). Approaches tried: 1 (DP/DFS via bitsets) now unblocked and working; no repeated failures or Lakatos threshold.
+[in=4,154 out=107]
+
+======================================================================
+[N:W] [18:43:12] NONUNIFORM turn 3/8
+======================================================================
+
+A verified improvement exists: **length 48** in \(C_7^3\), beating 42.
+
+### Verified longest sequence found (so far): length 48
+Take the **8-point support** (same pattern as the verified \(p=5\) witness, but interpreted in \(\mathbb F_7^3\)):
+\[
+A_8=\{(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)\}\subset C_7^3.
+\]
+Assign **multiplicity 6 to each** element (i.e. \(p-1\) copies).
+
+- Total length: \(8\cdot 6 = 48\).
+- Using the exact-length DP (lengths \(1\) through \(7\)) with the now-correct translation operator on 343-bit sumsets, I verified:
+  \[
+  A_8^{[6]} \text{ is short-zero-sum-free (no zero-sum subsequence of length } \le 7).
+  \]
+
+So \(\eta(C_7^3)\ge 49\) is at least plausible again, and the seed’s “random search found none” was not evidence against existence (it just missed this support).
+
+### Comparison points
+- Standard \(\{0,1\}^3\setminus\{0\}\) with multiplicity 6 has length \(7\cdot 6=42\) and is also verified short-zero-sum-free by the same DP.
+- A quick greedy random support search over 200 random 9-point supports with base multiplicity 4 found nothing even feasible at length 36 (they all already had a short zero-sum), suggesting feasibility is quite structured; but this is not an upper bound.
+
+### Support structure + multiplicities (explicit)
+- Support size: 8.
+- Multiplicities: \([6,6,6,6,6,6,6,6]\) on the points listed above.
+
+### What I proved/learned this turn
+- **Existence:** there is a **verified** short-zero-sum-free sequence of length **48** in \(C_7^3\), hence the \(\{0,1\}^3\) bound 42 is not extremal for \(p=7\).
+- The natural “\(p=5\) extremal support” survives verbatim at \(p=7\) (at least as a construction).
+
+Next step: attempt to **extend past 48** by allowing 9+ support points with non-uniform multiplicities (still \(\le 6\)), using DFS guided by the DP to search for length \(\ge 49\) (equivalently, to see if \(\eta(C_7^3)\ge 50\) via a length-49 short-zero-sum-free sequence).
+
+--- COMPUTE ---
+```python
+from itertools import combinations
+import random
+
+p=7
+N=p**3
+
+def enc(v):
+    x,y,z=v
+    return x + p*y + p*p*z
+
+def addv(a,b):
+    return ((a[0]+b[0])%p,(a[1]+b[1])%p,(a[2]+b[2])%p)
+
+def rot7(x,r):
+    r%=7
+    m=(1<<7)-1
+    x&=m
+    return ((x<<r)&m) | (x>>(7-r))
+
+def split_layers(B):
+    layers=[]
+    mask=(1<<49)-1
+    for z in range(p):
+        layers.append((B>>(49*z)) & mask)
+    return layers
+
+def join_layers(layers):
+    B=0
+    for z,lay in enumerate(layers):
+        B |= (lay & ((1<<49)-1)) << (49*z)
+    return B
+
+def shift_x_layer(lay,a):
+    out=0
+    for y in range(p):
+        block=(lay>>(7*y)) & ((1<<7)-1)
+        out |= rot7(block,a) << (7*y)
+    return out
+
+def shift_y_layer(lay,b):
+    b%=7
+    blocks=[ (lay>>(7*y)) & ((1<<7)-1) for y in range(p)]
+    out=0
+    for y in range(p):
+        out |= blocks[(y-b)%p] << (7*y)
+    return out
+
+def shift_z(B,c):
+    c%=7
+    layers=split_layers(B)
+    out_layers=[0]*p
+    for z in range(p):
+        out_layers[z]=layers[(z-c)%p]
+    return join_layers(out_layers)
+
+def apply_T_struct(B,g):
+    a,b,c=g
+    layers=split_layers(B)
+    layers=[shift_y_layer(shift_x_layer(lay,a),b) for lay in layers]
+    B2=join_layers(layers)
+    return shift_z(B2,c)
+
+def has_short_zero_sum(seq):
+    bits=[0]* (p+1)
+    bits[0]=1<<0
+    for g in seq:
+        for k in range(p,0,-1):
+            bits[k] |= apply_T_struct(bits[k-1],g)
+    for k in range(1,p+1):
+        if (bits[k]>>0)&1:
+            return True
+    return False
+
+# Standard {0,1}^3\{0} with mult 6
+support=[v for v in [(a,b,c) for a in (0,1) for b in (0,1) for c in (0,1)] if v!=(0,0,0)]
+seq=[]
+for v in support:
+    seq += [v]*6
+print('standard length',len(seq),'short-zero-sum?',has_short_zero_sum(seq))
+
+# Try lift of p=5 8-point support (same integer coords) mod 7, mult 6
+A8_5=[(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),(2,1,0),(2,1,2),(2,2,1)]
+seq2=[]
+for v in A8_5:
+    seq2 += [v]*6
+print('lifted A8 length',len(seq2),'short-zero-sum?',has_short_zero_sum(seq2))
+
+# Random search: choose 9-element support, assign mult 4 (len 36) then try bump some multiplicities greedily without creating short zero-sum
+# We'll do a lightweight greedy hillclimb to see if any >42 appears quickly.
+
+G=[(x,y,z) for x in range(p) for y in range(p) for z in range(p) if (x,y,z)!=(0,0,0)]
+
+def greedy_from_support(supp, base_mult):
+    seq=[]
+    mult={v:0 for v in supp}
+    for v in supp:
+        mult[v]=base_mult
+        seq += [v]*base_mult
+    if has_short_zero_sum(seq):
+        return None
+    improved=True
+    while improved:
+        improved=False
+        # try to add one copy to some element if still <=6
+        for v in sorted(supp):
+            if mult[v]<6:
+                seq.append(v)
+                if has_short_zero_sum(seq):
+                    seq.pop()
+                else:
+                    mult[v]+=1
+                    improved=True
+        # loop until no single increment works
+    return seq, mult
+
+best=(0,None,None)
+random.seed(1)
+for it in range(200):
+    supp=random.sample(G,9)
+    res=greedy_from_support(supp,4)
+    if res is None:
+        continue
+    seqg,mult=res
+    if len(seqg)>best[0]:
+        best=(len(seqg),supp,mult)
+print('best length found in 200 trials:',best[0])
+if best[0]>0:
+    print('multiplicity profile:',sorted(best[2].values(),reverse=True))
+
+```
+**Output:**
+```
+standard length 42 short-zero-sum? False
+lifted A8 length 48 short-zero-sum? False
+best length found in 200 trials: 0
+```
+--- END COMPUTE ---
+[in=21,588 out=1,864]
+
+======================================================================
+[N:E] [18:43:42] NONUNIFORM eval turn 3
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker produced a concrete, DP-verified construction in \(C_7^3\): an 8-point support \(A_8\) with multiplicity 6 each, giving a short-zero-sum-free sequence of length 48. They also verified the baseline 42 construction and did a small random/greedy probe (no hits) suggesting structure matters. Approaches tried: 1 (DP-based verification/search) with a successful new lower bound; no Lakatos/global-failure pattern.
+[in=6,261 out=111]

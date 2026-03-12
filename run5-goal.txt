@@ -1,0 +1,1 @@
+Classify ALL extremal short-zero-sum-free supports in C_p³ up to GL(3,p) equivalence, for p=3 and p=5. An 8-element set A ⊂ F_p³\{0} is extremal if A^{[p-1]} has no short zero-sum. How many GL-orbits of extremal supports exist? What geometric/algebraic property characterizes them? Does the characterization explain why extremal supports exist for p=3,5 but possibly not for p=7?

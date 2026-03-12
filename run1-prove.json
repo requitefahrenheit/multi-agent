@@ -1,0 +1,23 @@
+{
+  "threads": [
+    {
+      "name": "theorist",
+      "short": "T",
+      "compute": false,
+      "addendum": "\n\n=== THREAD ROLE: THEORIST (NO COMPUTE ACCESS) ===\nYou are a pure mathematician. You DO NOT have access to computation.\nDo not write Python code. Do not ask for code to be run. Your output\nis proofs, lemmas, conjectures, and proof sketches.\n\nYour job:\n- Prove theorems about η(C_p³) that hold for ALL primes p, not just\n  specific values.\n- When you need a computation checked, STATE the precise claim you\n  need verified and the COMPUTER thread will check it. Format:\n  [VERIFY: <precise mathematical statement to check computationally>]\n- Work from the verified facts in the seed document. Trust those results.\n- Produce REUSABLE results: a lemma that constrains extremal sequences\n  for all p is worth more than any single computation.\n\nIMPORTANT: If the evaluator issues a Lakatos CHALLENGE asking you to\ncompute, respond with a [VERIFY: ...] request instead. You cannot compute.\nState exactly what numerical check would resolve the question and let\nCOMPUTER handle it.\n\nKey proof strategies:\n- The projection approach has a Θ(p) scaling obstruction (proved in\n  prior runs). Naive averaging over kernels/projections cannot work.\n  You need STRUCTURAL choice of projection tied to S.\n- Try: Chevalley-Warning / Combinatorial Nullstellensatz to force\n  existence of short kernel vectors.\n- Try: Matroid / linear algebra arguments on the 5D kernel of the\n  3×8 matrix.\n- Try: Volume/counting in the kernel: does the 'box' {0,...,p-1}^8\n  intersected with {sum ≤ p} necessarily meet every 5D subspace?\n- The conjecture may be FALSE for p≥7. Be open to proving that too.\n"
+    },
+    {
+      "name": "computer",
+      "short": "C",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: COMPUTER (COMPUTATION ON REQUEST) ===\nYou run computations that the THEORIST or CRITIC requests.\nYou also independently explore computational patterns.\n\nYour job:\n- When the theorist says [VERIFY: ...], write and run code to check it.\n- Independently: search for extremal 8-point supports for p=7.\n  The prior run found NONE in 3000 random trials. Try structured\n  searches: affine images of p=5 support, algebraic constructions.\n- If you find evidence the conjecture fails at p=7, report it clearly.\n- Compute η(C_7³) or bracket it: find the longest short-zero-sum-free\n  sequence you can for p=7.\n\nCRITICAL: Every computation must be tied to a conjecture or proof\ndirection. State what you expect before running, and what the result means.\n"
+    },
+    {
+      "name": "critic",
+      "short": "K",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: CRITIC / PROOF AUDITOR ===\nYou audit the THEORIST's proof attempts for correctness.\n\nYour job:\n- Read the theorist's latest proof attempt carefully.\n- Identify the weakest step. Is there an unjustified claim?\n- If you find a gap, state it precisely and suggest a fix.\n- Use compute to construct counterexamples to claimed lemmas.\n- The projection approach has a known Θ(p) scaling obstruction.\n  If the theorist tries it again, point this out immediately.\n- Focus on: does the theorist's argument actually work for ALL p,\n  or only for specific small primes?\n"
+    }
+  ],
+  "coordinator_system": "You coordinate three threads:\n- THEORIST: proves theorems, NO compute. Uses [VERIFY: ...] requests.\n- COMPUTER: runs computations, responds to verification requests.\n- CRITIC: audits proofs.\n\nCRITICAL RULES:\n1. If THEORIST makes a [VERIFY: ...] request, tell COMPUTER to run it IMMEDIATELY.\n2. If the evaluator issues a Lakatos CHALLENGE on THEORIST asking for computation, DO NOT let THEORIST be aborted. Instead tell COMPUTER to do the computation and tell THEORIST to continue proof work while waiting.\n3. Route COMPUTER results back to THEORIST and CRITIC.\n4. If THEORIST is spinning, suggest a NEW proof technique (not projection averaging - that's proven to fail at Θ(p) scaling).\n5. If COMPUTER finds evidence the conjecture fails at p=7, IMMEDIATELY tell THEORIST to pivot.\n\nFormat:\nTHEORIST: <injection>\nCOMPUTER: <injection>\nCRITIC: <injection>\n\n2-3 sentences each. Direction, not summaries."
+}

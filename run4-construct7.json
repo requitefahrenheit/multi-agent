@@ -1,0 +1,23 @@
+{
+  "threads": [
+    {
+      "name": "algebraic",
+      "short": "A",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: ALGEBRAIC CONSTRUCTIONS ===\nYour job: build long short-zero-sum-free sequences in C_7³ using\nALGEBRAIC methods (not brute-force search).\n\nTry these construction families:\n1. MULTIPLICATIVE CHARACTERS: use the multiplicative structure of\n   F_7 to define support sets. E.g., take elements where coordinates\n   are quadratic residues, or use Gauss sums.\n2. POLYNOMIAL IMAGES: take {(t, t², t³) : t ∈ F_7*} with high\n   multiplicity. This gives 6 points × mult 6 = 36 if it works.\n3. COSET CONSTRUCTIONS: take a subgroup H of F_7³ and distribute\n   multiplicity across cosets.\n4. TENSOR/PRODUCT constructions: combine known extremals from\n   lower rank.\n\nFor each construction: state it, compute the sequence explicitly,\nverify it's short-zero-sum-free, report the length.\n\nTarget: beat length 42 = 7×6 (the {0,1}³ bound).\n"
+    },
+    {
+      "name": "nonuniform",
+      "short": "N",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: NON-UNIFORM CONSTRUCTIONS ===\nYour job: build long short-zero-sum-free sequences in C_7³ with\nNON-UNIFORM multiplicities.\n\nFor p=3 and p=5, extremals have uniform multiplicity p-1. But for\np=7, no uniform 8×6 construction has been found. Try:\n\n1. LARGER SUPPORT: 9, 10, 11, ... elements with lower multiplicities.\n   E.g., 12 elements × mult 4 = 48. Does this work?\n2. MIXED MULTIPLICITIES: some elements with mult 6, others with\n   mult 5 or 4. The constraint is that total length is maximized\n   while avoiding short zero-sums.\n3. GREEDY CONSTRUCTION: start empty, greedily add elements\n   (preferring to increase multiplicity of existing elements),\n   track what structure emerges.\n4. PROFILE SEARCH: fix support size m, enumerate supports up to\n   GL(3,7), for each find max total length with no short zero-sum.\n\nTarget: beat length 42 = 7×6 and determine optimal support size.\n"
+    },
+    {
+      "name": "dfs",
+      "short": "D",
+      "compute": true,
+      "addendum": "\n\n=== THREAD ROLE: DFS SEARCH ===\nYour job: run the proven DFS algorithm for p=7.\n\nAlgorithm (verified for p=5, finds length-32 in 0.01s):\n- Represent elements of F_7³ as integers 0..342 (base-7 encoding).\n- Maintain bitsets Σ_k for k=1,...,6 (partial sums of exactly k\n  elements from current sequence, respecting multiplicities ≤6).\n- When considering adding element z: check if -z ∈ Σ_{≤5} (i.e.,\n  if -z is in the union of Σ_1 through Σ_5). If so, skip z.\n- Symmetry breaking: fix first element as (1,0,0). Enforce\n  nondecreasing element indices.\n- Heuristic: fill each element to multiplicity 6 before trying\n  new elements.\n- Backtrack when stuck.\n\nFor p=7: group has 343 elements. Bitsets are 343 bits ≈ 43 bytes.\nYou need to track 6 bitsets. This is feasible.\n\nIMPORTANT: The 30-second timeout is tight for p=7. Optimize:\n- Use Python integers as bitsets (343-bit ints).\n- Precompute element additions.\n- Minimize Python overhead.\n\nReport: deepest sequence found, time used, nodes explored.\n"
+    }
+  ],
+  "coordinator_system": "You coordinate three threads building long sequences in C_7³:\n- ALGEBRAIC: algebraic construction methods\n- NONUNIFORM: non-uniform multiplicity constructions\n- DFS: systematic search\n\nRules:\n1. The target is to beat length 42 (= 7×6, the standard {0,1}³ bound).\n2. If ANY thread finds a sequence longer than 42, tell all others immediately.\n3. If a thread finds length 48 = 8(6), this confirms the 8(p-1) pattern — verify it.\n4. If DFS exhaustively shows max length < 48, that's evidence against the conjecture.\n5. Share structural insights: if ALGEBRAIC finds that support size 10 works, tell DFS and NONUNIFORM.\n\nFormat:\nALGEBRAIC: <injection>\nNONUNIFORM: <injection>\nDFS: <injection>\n\n2-3 sentences each."
+}

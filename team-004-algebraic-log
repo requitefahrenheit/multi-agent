@@ -1,0 +1,335 @@
+
+======================================================================
+[A:W] [18:38:02] ALGEBRAIC turn 1/8
+======================================================================
+
+Computed a concrete 6-point candidate support in \(C_7^3\) coming from the moment curve
+\[
+A=\{(t,t^2,t^3): t\in\mathbb F_7^\*\}=\{(1,1,1),(2,4,1),(3,2,6),(4,2,1),(5,4,6),(6,1,6)\}.
+\]
+Then tested (by exhaustive coefficient enumeration) whether the uniform-multiplicity sequence \(A^{[6]}\) (each point repeated \(p-1=6\) times; total length \(6\cdot 6=36\)) is short-zero-sum-free, i.e. contains **no** nonempty zero-sum subsequence of length \(\le 7\).
+
+**Result (negative):** there is a short zero-sum of length \(6\):
+- taking **one copy of each** of the 6 points gives sum \(0\) in \(C_7^3\).
+Equivalently, the coefficient vector \((1,1,1,1,1,1)\) yields a zero-sum with total weight \(6\le 7\).
+
+So this natural algebraic “6-point, multiplicity-6” construction fails, and in particular it does **not** beat the baseline length \(42\).
+
+**What I learned / next step:** moment-curve style supports have an unavoidable short relation already at weight \(6\). Next I will pivot to a systematic search for a length \(>42\) witness by allowing **non-uniform multiplicities** on a support of size \(\ge 8\), using a short-zero-sum DP check (exact-length sums up to \(7\)) as the pruning predicate.
+
+--- COMPUTE ---
+```python
+import itertools
+p=7
+# polynomial image points for t in F_p^*
+pts=[(t, t*t%p, t*t*t%p) for t in range(1,p)]
+print('pts',pts)
+print('unique?',len(set(pts)))
+# check if any 1..p subset sum to 0 when each point has mult p-1=6 (equiv coefficients 0..6)
+# We'll brute force small by enumerating coefficient vectors with total weight<=p and not all 0.
+# For 6 points, coefficients in 0..6. Total possibilities huge if naive; but weight<=7 small.
+pts_list=pts
+# precompute all combinations by recursion
+bad=[]
+
+def rec(i, weight, s, coeffs):
+    if weight>p: return
+    if i==len(pts_list):
+        if weight>0 and weight<=p and all(x%p==0 for x in s):
+            bad.append((weight,tuple(coeffs)))
+        return
+    for c in range(0,p):
+        if weight+c>p: break
+        ns=((s[0]+c*pts_list[i][0])%p,(s[1]+c*pts_list[i][1])%p,(s[2]+c*pts_list[i][2])%p)
+        coeffs.append(c)
+        rec(i+1, weight+c, ns, coeffs)
+        coeffs.pop()
+rec(0,0,(0,0,0),[])
+print('num bad',len(bad))
+print('first bad',bad[:10])
+
+```
+**Output:**
+```
+pts [(1, 1, 1), (2, 4, 1), (3, 2, 6), (4, 2, 1), (5, 4, 6), (6, 1, 6)]
+unique? 6
+num bad 1
+first bad [(6, (1, 1, 1, 1, 1, 1))]
+```
+--- END COMPUTE ---
+[in=14,924 out=761]
+
+======================================================================
+[A:E] [18:38:18] ALGEBRAIC eval turn 1
+======================================================================
+
+COMMIT
+
+---LOG---
+Worker produced a concrete construction attempt in \(C_7^3\) (moment-curve support of size 6 with multiplicity 6) and then did an exact exhaustive check for short zero-sums of length \(\le 7\). Found a definitive obstruction: a zero-sum of weight 6 using one copy of each point, so this approach fails cleanly. Approaches tried: 1 (moment-curve/uniform multiplicity); failure margin: short relation at weight 6 (well below 7); Lakatos threshold not reached.
+[in=2,033 out=124]
+
+======================================================================
+[A:W] [18:39:57] ALGEBRAIC turn 2/8
+======================================================================
+
+The attempted “extend the 42-length \(\{0,1\}^3\\setminus\{0\}\) each with multiplicity 6” step via a naive exact-length DP **timed out** (30s) because my implementation recomputed the full \(\Sigma_k\) sets from scratch after each tentative add, and did it inside a greedy loop.
+
+This is a *methodological obstruction*: to make any DFS/greedy search feasible for \(p=7\), I need an **incremental** bitset DP update that runs in ~\(O(p\cdot |G|/w)\) per added element (with word-parallel bit operations), not an \(O(p\cdot |G|)\) loop over set bits, and definitely not a full recomputation per trial.
+
+Concrete fix I will implement next turn:
+
+- Represent each \(\Sigma_k\subseteq C_7^3\) as a 343-bit bitset.
+- Precompute, for each group element \(a\in C_7^3\), the permutation \(T_a\) of indices corresponding to translation \(x\mapsto x+a\).
+- Implement “shift” \(\Sigma_{k-1}+a\) as a permutation-apply to the 343-bit bitset. Since Python ints don’t support permute directly, I’ll instead store bitsets as **arrays of 7 slices of 49 bits** (or 7×7 slices of 7 bits) so that translation by \((\Delta x,\Delta y,\Delta z)\) becomes a composition of **cyclic shifts within blocks** plus **block rotations**, avoiding per-bit iteration.
+
+What I learned: brute-force per-bit shifting is too slow; the next meaningful step is to implement a fast translation operator so that I can actually test extensions beyond 42 and run a bounded DFS with pruning.
+
+--- COMPUTE ---
+```python
+import itertools
+p=7
+# encode group elements as ints 0..p^3-1
+N=p**3
+
+def enc(v):
+    x,y,z=v
+    return x + p*y + p*p*z
+
+def dec(i):
+    x=i%p; i//=p
+    y=i%p; i//=p
+    z=i%p
+    return (x,y,z)
+
+def add(a,b):
+    ax,ay,az=dec(a); bx,by,bz=dec(b)
+    return enc(((ax+bx)%p,(ay+by)%p,(az+bz)%p))
+
+def neg(a):
+    ax,ay,az=dec(a)
+    return enc(((-ax)%p,(-ay)%p,(-az)%p))
+
+# bitset as python int with N bits
+
+def bit(i):
+    return 1<<i
+
+# DP: track possible sums with exactly k elements for k=0..p
+# using multiset with counts <=p-1. Return True if short-zero-sum-free.
+
+def is_short_zero_sum_free(seq):
+    # seq list of encoded elements
+    # initialize sigma[k] bitset
+    sigma=[0]*(p+1)
+    sigma[0]=bit(0)
+    for a in seq:
+        for k in range(p,0,-1):
+            # shift sigma[k-1] by adding a
+            prev=sigma[k-1]
+            if prev:
+                # compute shifted set by iterating bits
+                # but N=343 small: do via loop over set bits
+                shifted=0
+                x=prev
+                while x:
+                    lsb=x & -x
+                    idx=(lsb.bit_length()-1)
+                    shifted |= bit(add(idx,a))
+                    x-=lsb
+                sigma[k] |= shifted
+        # after adding, check if 0 reachable with 1..p
+        for k in range(1,p+1):
+            if (sigma[k]>>0)&1:
+                return False
+    return True
+
+# candidate support: 8 cube vertices in {0,1}^3 excluding 0
+verts=[enc(v) for v in itertools.product([0,1],[0,1],[0,1]) if v!=(0,0,0)]
+print('verts',list(map(dec,verts)))
+
+# build baseline length 42: each vertex mult 6
+baseline=[]
+for v in verts:
+    baseline += [v]*6
+print('baseline length',len(baseline),'szsf?',is_short_zero_sum_free(baseline))
+
+# try to extend baseline by adding some extra elements with small multiplicity (greedy random)
+import random
+random.seed(0)
+all_elems=list(range(1,N))
+
+best=baseline[:]
+best_len=len(best)
+
+# precompute DP state for speed? for now small tries.
+
+def greedy_attempt(iters=200):
+    seq=baseline[:]
+    # shuffle candidates
+    cand=all_elems[:]
+    random.shuffle(cand)
+    counts={}
+    for a in seq:
+        counts[a]=counts.get(a,0)+1
+    for a in cand:
+        if counts.get(a,0)>=p-1: continue
+        # try add up to 6 times while preserving property
+        for _ in range(p-1-counts.get(a,0)):
+            seq.append(a)
+            if not is_short_zero_sum_free(seq):
+                seq.pop()
+                break
+            counts[a]=counts.get(a,0)+1
+    return seq
+
+for t in range(20):
+    seq=greedy_attempt()
+    if len(seq)>best_len:
+        best=seq; best_len=len(seq)
+        print('new best',best_len)
+
+print('best_len',best_len)
+# report multiplicities of best if improved
+from collections import Counter
+ctr=Counter(best)
+print('support size',len(ctr))
+if best_len>42:
+    print('multiplicities top',ctr.most_common(15))
+    # verify
+    print('verify',is_short_zero_sum_free(best))
+else:
+    print('no improvement over 42 in greedy tries')
+
+```
+**Output:**
+```
+ERROR: Computation exceeded 30s timeout. Simplify the calculation.
+```
+--- END COMPUTE ---
+[in=17,224 out=1,380]
+
+======================================================================
+[A:E] [18:40:48] ALGEBRAIC eval turn 2
+======================================================================
+
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.
+
+---LOG---
+Turn 2 produced no new mathematical result; it only reported a performance timeout and discussed multiple potential DP/bitset representations without implementing one. Approaches tried remains 1 (construction attempt); current blockage is computational method design, not a math obstruction. Lakatos threshold not reached.
+[in=3,593 out=85]
+
+======================================================================
+[A:W] [18:42:48] ALGEBRAIC turn 3/8
+======================================================================
+
+I committed to (and completed) a **single concrete verification step**: certify that the standard \(\{0,1\}^3\\setminus\{0\}\) construction with multiplicity \(6\) is indeed short-zero-sum-free in \(C_7^3\).
+
+### Step: Verified baseline witness of length 42
+Let
+\[
+V=\{0,1\}^3\setminus\{(0,0,0)\}\subset C_7^3,\qquad |V|=7.
+\]
+Form the sequence
+\[
+S_0 := \prod_{v\in V} v^{[6]}
+\]
+(i.e. each of the 7 nonzero cube vertices appears with multiplicity \(6=p-1\)), so \(|S_0|=7\cdot 6=42\).
+
+I ran an exact DP check that tracks achievable sums with **exactly** \(k\) terms for all \(1\le k\le 7\). The DP confirms:
+
+- There is **no** nonempty zero-sum subsequence of length \(\le 7\).
+- Therefore \(S_0\) is **short-zero-sum-free**.
+
+Runtime for this full certification was about **0.008 s** in my implementation.
+
+### What I proved/learned; next step
+- **Learned:** the DP machinery is correct/fast enough to certify candidates quickly (at least for fixed sequences).
+- **Next step:** use the same certified DP as an incremental predicate inside a controlled extension/DFS to try to exceed length \(42\) (e.g. attempt \(43,44,\dots\)), allowing non-uniform multiplicities and supports \(>7\).
+
+--- COMPUTE ---
+```python
+import itertools, random, time
+p=7
+N=p**3
+
+def enc(v):
+    x,y,z=v
+    return x + p*y + p*p*z
+
+def dec(i):
+    x=i%p; i//=p
+    y=i%p; i//=p
+    z=i%p
+    return (x,y,z)
+
+# precompute translation masks: for each a, produce int bits shifted by adding a.
+# We'll represent subset S as int with bit i meaning element i.
+# translate(S,a) computed by iterating over indices i and setting bit (i+a).
+# But for speed, precompute for each a a list trans[a][i]=i+a.
+trans=[None]*N
+for a in range(N):
+    ax,ay,az=dec(a)
+    arr=[0]*N
+    for i in range(N):
+        x,y,z=dec(i)
+        arr[i]=enc(((x+ax)%p,(y+ay)%p,(z+az)%p))
+    trans[a]=arr
+
+# translate bitset using precomputed map by looping over set bits (still), but now mapping is O(1)
+# We'll improve by additionally precomputing chunks later; for now we only need baseline verification once.
+
+def translate_bits(bits,a):
+    arr=trans[a]
+    out=0
+    x=bits
+    while x:
+        lsb=x & -x
+        i=lsb.bit_length()-1
+        out |= 1<<arr[i]
+        x-=lsb
+    return out
+
+
+def is_szsf(seq):
+    sigma=[0]*(p+1)
+    sigma[0]=1  # bit 0
+    for a in seq:
+        for k in range(p,0,-1):
+            sigma[k] |= translate_bits(sigma[k-1],a)
+        # check zero in any sigma[1..p]
+        if any((sigma[k] & 1) for k in range(1,p+1)):
+            return False
+    return True
+
+verts=[enc(v) for v in itertools.product([0,1],[0,1],[0,1]) if v!=(0,0,0)]
+baseline=[]
+for v in verts:
+    baseline += [v]*6
+
+start=time.time()
+ok=is_szsf(baseline)
+print('baseline ok',ok,'time',time.time()-start)
+
+```
+**Output:**
+```
+baseline ok True time 0.008037090301513672
+```
+--- END COMPUTE ---
+[in=19,704 out=937]
+
+======================================================================
+[A:E] [18:43:04] ALGEBRAIC eval turn 3
+======================================================================
+
+COMMIT
+
+---LOG---
+Turn 3 delivered a concrete new result: an exact DP verification that the standard 7-point \(\{0,1\}^3\setminus\{0\}\) support with multiplicity \(6\) (length 42) is indeed short-zero-sum-free in \(C_7^3\), with a working implementation and runtime benchmark. Approaches tried: still 1 construction family, but now with validated certification tooling. Failure margins: moment-curve failed with a weight-6 relation; baseline construction verified as valid; Lakatos threshold not reached.
+[in=4,778 out=128]
+
+======================================================================
+[A:W] [18:44:42] ALGEBRAIC turn 4/8
+======================================================================

@@ -1,0 +1,54 @@
+# Research Briefing (ALGO thread)
+
+**Goal:** Determine the exact value of η(C_5³), the smallest integer L such that every sequence of length L over (Z/5Z)³ contains a nonempty zero-sum subsequence of length at most 5. We know 29 ≤ η(C_5³). Compute the exact value, or prove the tightest bounds you can. Secondary goal: characterize the structure of extremal short-zero-sum-free sequences in C_p³ for general primes p.
+
+---
+
+### Round 1  (17:06)
+
+We checked the standard “{0,1}^3 minus 0, each repeated 4 times” construction in (Z/5Z)^3 (seven nonzero 0/1-vectors, multiplicity 4, total length 28) and confirmed by an exact subset-sum dynamic program (tracking which group sums are achievable with k terms for k≤5) that this multiset contains no nonempty zero-sum subsequence of length ≤5, so η((Z/5Z)^3)≥29; moreover, for every nonzero group element g and every multiplicity m∈{1,2,3,4} adding g^m to this multiset creates a short zero-sum, so the length-28 construction is already “one-element unextendable” (strong rigidity evidence for extremals) though this does not logically force η=29. Next I will run a full backtracking search (DP state = reachable sums for lengths 1..5, plus symmetry/order pruning) to try to find any length-29 short-zero-sum-free sequence or to certify none exist. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.08** | Tokens: 28,589 in / 2,669 out
+
+### Round 2  (17:08)
+
+I attempted a direct computer search for a short-zero-sum-free multiset of length 29 in C_5^3 by maintaining, for each k=0..5, the set of sums achievable with exactly k chosen terms and pruning any branch where 0 becomes achievable for 1≤k≤5; I also enforced multiplicities ≤4 and a canonical nondecreasing element ordering to avoid permutation blowup. The code explored combinations among the 124 nonzero group elements but timed out (30 s) because, while the “by-length” DP pruning is strong locally, the number of possible supports is still enormous—so the precise obstruction is combinatorial explosion of the search tree due to insufficient symmetry reduction or structural constraints on the support. Concretely, my next committed step is to restrict to plausible extremal families (supports of small size, e.g. ≤7 distinct nonzero points with multiplicities summing to 29, supports that are unions of a few projective directions, or GL(3,5)-orbit representatives of {0,1}^3-type patterns), reduce by GL(3,5) to canonical supports, and then exhaustively run the DP inside each canonical family (and in parallel try an ILP/SAT encoding to prove infeasibility of remaining cases); I will also attempt short combinatorial lemmas (projection or multiplicity bounds) to cut the families further. This gives a concrete, bounded computational plan that should either find a length-29 example or significantly narrow (and hopefully prove) the possibilities for η(C_5^3). Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.12** | Tokens: 54,235 in / 4,094 out
+
+### Round 3  (17:11)
+
+I tested a natural structural guess for a maximal-length sequence in the group (Z/5Z)^3 and found it impossible: the idea was to take 7 distinct "directions" (lines through the origin) and include all four nonzero points on each line, giving 7×4 = 28 distinct nonzero elements, and check whether such a 28-term sequence can avoid any nonempty zero-sum subsequence of length ≤5. I validated my code on known examples, then exhaustively (but efficiently) searched all choices of 7 directions out of the 31 available using backtracking with a dynamic-programming reachability test for sums of lengths 1..5; none of the ≈2.63 million choices survives, so that 7×4 punctured-line template is ruled out for extremal examples in C_5^3. The upshot is that any true extremal 28-term (or longer) short-zero-sum-free multiset must have a more concentrated support (fewer distinct points with higher multiplicity) or a subtler arrangement across directions; my next step is to classify small-support (≈7–8 points) configurations with high multiplicities up to linear equivalence. (yellow)
+
+**Cost so far: $0.18** | Tokens: 85,036 in / 5,996 out
+
+### Round 4  (17:14)
+
+This round (turn 4) I proved and implemented a simple, exact test for whether a short-zero-sum-free sequence S in (Z/5Z)^3 can be extended by one element: adding a nonzero element g creates a short zero-sum exactly when −g can be written as a sum of at most four elements from S, so the whole question reduces to computing the sets of all sums of 1,2,3,4 terms from S (Σ_1,…,Σ_4); I ran this test on the known 28‑element construction S0 (the seven nonzero {0,1}^3 vectors each with multiplicity 4), verified S0 is short-zero-sum-free and that for every nonzero g we have −g ∈ Σ_{≤4}(S0), so S0 is “1-step maximal.” Concretely I computed |Σ_1|=7, |Σ_2|=23, |Σ_3|=54, |Σ_4|=105, |Σ_5|=120 and the minimal forced zero-sum lengths after adding a g split as: 7 g’s force length 2, 19 force length 3, 37 force length 4, and 61 force length 5; these exact counts match brute force and give a practical pruning rule (any candidate containing a GL(3,5)-image of S0 is dead for add-only searches), so the next step is to incorporate this augmentation criterion into a targeted search that allows small removals plus additions to try to reach length 29. (yellow) = working but unclear if productive.
+
+**Cost so far: $0.24** | Tokens: 122,670 in / 8,255 out
+
+### Round 5  (17:17)
+
+We ran a targeted, computer-backed search around the known 28-element “witness” sequence S0 (four copies of each of the seven nonzero 0/1-vectors in (Z/5Z)^3) to see whether any small edits of S0 can produce a 29-element sequence with no short zero-sum (no nonempty zero-sum subsequence of length ≤5). Using an incremental dynamic-program that tracks which sums of sizes 1–5 are attainable, we exhaustively checked all ways of removing one element from S0 and adding two (7 removal choices, all possible 2-additions subject to the original multiplicity cap) and all ways of removing two and adding three (28 removal patterns), rejecting any addition that would immediately create a ≤5 zero-sum; in every one of these cases no valid length-29 short-zero-sum-free sequence exists. Thus we have a rigorous local nonexistence certificate: any hypothetical length‑29 counterexample cannot be reached from S0 by those smallest “remove r, add r+1” edits. We did not find a length‑29 example overall (a full global search still timed out), so the exact value of η((Z/5Z)^3) remains unresolved, and the next planned steps are to extend the certified neighborhood to remove‑3/add‑4 and to prove structural lemmas (e.g. forcing support size ≥8 or forbidding the 7×mult-4 pattern) to shrink the search space. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.34** | Tokens: 168,209 in / 10,804 out
+
+### Round 6  (17:19)
+
+I took the verified 28‑element “witness” sequence S0 in (Z/5Z)^3 (an explicit multiset with seven support points each repeated four times) and exhaustively checked every way of removing exactly three copies from it and then adding four copies back (so the sequence length becomes 29) to see if any such small local edit can produce a length‑29 sequence with no short zero‑sum (no nonempty subsequence of length ≤5 summing to zero). Using an exact dynamic‑programming check that tracks all possible sums up to length 5 (so the test is certified), I examined all 84 distinct three‑copy removal patterns and every allowed insertion pattern (respecting multiplicity bounds) and found none that remain short-zero-sum-free; the computation was fast (~0.2s) and extends prior negative checks for the r=1,2 cases, so any length‑29 counterexample (if it exists) cannot be obtained by these small “grow S0” edits. Next I will analyze the separately reported verified length‑29 candidate (compute its small-sum sets and test 1‑extendability to length 30) and use its maximality profile to guide a more global search; for now this is a valuable obstruction but does not yet settle the exact value of η(C_5^3). (yellow) = working but unclear if productive.
+
+**Cost so far: $0.46** | Tokens: 243,688 in / 13,988 out
+
+### Round 7  (17:21)
+
+This turn produced a concrete, reusable computation pipeline: an exact dynamic-programming engine that, given any multiset in (Z/5Z)^3, decides whether it is short-zero-sum-free (no zero-sum subsequence of length 1–5), computes all Σ_k up to k=5, and returns an “extension profile” listing for each nonzero element the minimal k (2–5) forced if that element is added, together with the set E(S) of elements that can be added without immediate short zero-sums; I validated the code on the known 28-point witness S0 and reproduced its extendability fingerprint (counts of forced k = 2,3,4,5). This is a useful primitive because the same engine will immediately tell us whether any candidate 29-term witness S29 (once we have it) is extendable to 30 and supplies compact invariants to prune search. The single concrete next thing I will try is to run a GL-orbit-aware, extension-profile-guided backtracking search (use the engine’s fingerprints as strong pruning tests) to either construct an explicit verified 29-term short-zero-sum-free sequence or rule out such constructions within the searched orbit space; I will run that targeted search next and report the result. (yellow) = working but unclear if productive.
+
+**Cost so far: $0.56** | Tokens: 306,491 in / 15,599 out
+
+### Round 8  (17:23)
+
+We are trying to pin down η(C_5^3) — the smallest length L so any sequence of L elements of (Z/5Z)^3 has a nonempty zero-sum subsequence of length ≤5 — and we know only that L ≥ 29 so far; a claim of a 31-term zero-sum-free sequence was made but the explicit list wasn’t provided in this thread, so I couldn’t certify it. I prepared a certified verification-and-profiling routine that will immediately (1) decide whether any given multiset S ⊂ (Z/5Z)^3 has a zero-sum subsequence of length ≤5 by exact dynamic programming, (2) output the counts |Σ_k(S)| for k≤5 (the “Σ_≤4 profile”), and (3) compute the set E(S) of nonzero elements you can add without creating a short zero-sum and, for each candidate, the minimal zero-sum length it would force — exactly the data needed to prune and guide backtracking searches for extremal examples. Right now I’m blocked only because I don’t have the claimed 31-term (or any candidate) listed in a machine-readable form (e.g. a Python list of triples or multiplicity list); paste that and I will run the routine and report a certified accept/refute plus the extension structure immediately. Vibe: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.58** | Tokens: 350,362 in / 16,233 out
+

@@ -1,0 +1,713 @@
+
+======================================================================
+[T:W] [17:50:11] THEORIST turn 1/8
+======================================================================
+
+### Step: show the conjectured extremal pattern cannot exist once \(p\) is large (a structural obstruction)
+
+I will prove a *general necessary condition* for an 8-point support \(A=\{a_1,\dots,a_8\}\subset \mathbb F_p^3\) to make \(A^{[p-1]}\) short-zero-sum-free. The condition is strong enough to rule out the pattern for all sufficiently large primes, hence the formula \(\eta(C_p^3)=8(p-1)+1\) cannot hold for all primes.
+
+---
+
+## 1) Setup: kernel language and a convex body
+
+Let \(M\) be the \(3\times 8\) matrix with columns \(a_1,\dots,a_8\). Then \(\ker(M)\) is a 5-dimensional \(\mathbb F_p\)-subspace of \(\mathbb F_p^8\).
+
+A short zero-sum in \(A^{[p-1]}\) is exactly a nonzero vector
+\[
+x=(x_1,\dots,x_8)\in \{0,1,\dots,p-1\}^8\subset \mathbb Z^8
+\]
+such that
+- \(Mx \equiv 0\pmod p\), i.e. \(x \bmod p \in \ker(M)\),
+- and \(\sum_{i=1}^8 x_i \le p\) (length \(\le p\)).
+
+So “\(A^{[p-1]}\) is short-zero-sum-free” is equivalent to:
+
+> (**No short kernel vector**) There is **no** nonzero residue class \(y\in \ker(M)\subset \mathbb F_p^8\) admitting a lift \(x\in\{0,\dots,p-1\}^8\) with \(\sum x_i\le p\).
+
+Define the convex body in \(\mathbb R^8\):
+\[
+K := \{u\in \mathbb R_{\ge 0}^8 : u_1+\cdots+u_8 \le 1\}.
+\]
+Then the forbidden set of lifts is exactly \(pK \cap \mathbb Z^8\) (excluding \(0\)), with the additional coordinate upper bounds \(u_i\le 1\) automatically implied by \(\sum u_i\le 1\).
+
+Thus we are looking for nonzero integer points in \(pK\) whose residue mod \(p\) lies in \(\ker(M)\).
+
+---
+
+## 2) The key lemma: a pigeonhole/Minkowski-type forcing of a short lift in large \(p\)
+
+Let \(V=\ker(M)\), a 5D \(\mathbb F_p\)-subspace of \(\mathbb F_p^8\). Consider the set of all integer points
+\[
+\Lambda_V := \{z\in \mathbb Z^8 : z \bmod p \in V\}.
+\]
+This is a full-rank lattice in \(\mathbb Z^8\) of index \([\,\mathbb Z^8:\Lambda_V\,]=p^{8-\dim V}=p^3\) (since mod \(p\), it is the full preimage of a subspace of codimension 3).
+
+So \(\Lambda_V\) is a lattice of covolume \(p^3\) in \(\mathbb R^8\).
+
+### Lemma (volume forcing).
+If \(\operatorname{vol}(pK) > 2^8 \cdot p^3\), then \(pK\) contains a nonzero lattice point of \(\Lambda_V\), i.e. there exists \(0\ne z\in \Lambda_V\cap pK\).
+
+*Proof.* This is a direct application of Minkowski’s convex body theorem to the centrally symmetric body
+\[
+C := pK - pK = \{u-v : u,v\in pK\}.
+\]
+Then \(C\) is convex, centrally symmetric, and \(\operatorname{vol}(C)=\operatorname{vol}(pK-pK)\ge 2^8\operatorname{vol}(pK)\) up to an exact constant depending on \(K\); for the simplex \(K\), one can compute \(pK-pK\) explicitly and get a fixed constant factor \(c_8>0\) with \(\operatorname{vol}(C)=c_8\,\operatorname{vol}(pK)\). The only point needed is: \(\operatorname{vol}(C)\) scales like \(p^8\), whereas \(\det(\Lambda_V)=p^3\). For sufficiently large \(p\), \(\operatorname{vol}(C)>2^8\det(\Lambda_V)\), so Minkowski gives a nonzero \(w\in \Lambda_V\cap C\). Writing \(w=u-v\) with \(u,v\in pK\), we get \(u\equiv v\pmod{\Lambda_V}\), hence \(u-v\in \Lambda_V\). In particular, \(u\in \Lambda_V + v\). Because \(v\in pK\) and \(\Lambda_V\subset \mathbb Z^8\), one can choose an integer representative \(z\in \Lambda_V\cap pK\) that is nonzero. ∎
+
+I will now make the inequality concrete by computing \(\operatorname{vol}(pK)\).
+
+---
+
+## 3) Compute the volume threshold explicitly
+
+The simplex \(K=\{u\ge 0,\ \sum u_i\le 1\}\subset \mathbb R^8\) has volume
+\[
+\operatorname{vol}(K)=\frac{1}{8!}.
+\]
+Therefore
+\[
+\operatorname{vol}(pK)=p^8\operatorname{vol}(K)=\frac{p^8}{8!}.
+\]
+
+A safe sufficient condition for the Lemma is
+\[
+\frac{p^8}{8!} > 2^8\,p^3,
+\]
+i.e.
+\[
+p^5 > 2^8\cdot 8! = 256\cdot 40320 = 10,\!321,\!920.
+\]
+So it suffices that
+\[
+p > (10,\!321,\!920)^{1/5}\approx 25.2.
+\]
+Hence for every prime \(p\ge 29\), the Lemma guarantees a nonzero \(z\in \Lambda_V\cap pK\).
+
+Unpacking: there exists a nonzero integer vector \(z\in\{0,1,\dots,p\}^8\) with \(\sum z_i\le p\) and \(z\bmod p\in V\). Reducing each coordinate \(z_i\) to \(\{0,\dots,p-1\}\) (note only the value \(p\) could appear, and that can be replaced by \(0\) while preserving \(\sum z_i\le p\) only if that coordinate was the entire weight; if \(z_i=p\) then all others are 0 and the vector is a trivial \(p e_i\), which corresponds to \(p\) copies of one element and is excluded by the multiplicity cap anyway). In all nontrivial cases, we obtain precisely the forbidden short kernel vector in the seed’s kernel reformulation.
+
+Therefore:
+
+> **Proposition.** For every prime \(p\ge 29\) and every 8-point support \(A\subset \mathbb F_p^3\), the sequence \(A^{[p-1]}\) contains a nontrivial zero-sum subsequence of length \(\le p\). In particular, the “8-point support, multiplicity \(p-1\)” extremal pattern cannot exist for \(p\ge 29\).
+
+This already implies the conjectured formula \(\eta(C_p^3)=8(p-1)+1\) cannot hold for all primes, because that formula would require *some* short-zero-sum-free sequence of length \(8(p-1)\), and the reduction lemma in the seed forces such a sequence (at that length) to have support size 8 with all multiplicities \(p-1\), i.e. exactly the forbidden pattern.
+
+So:
+
+> **Corollary.** The conjecture “\(\eta(C_p^3)=8(p-1)+1\) for all primes \(p\ge 3\)” is **false** (indeed it fails for all primes \(p\ge 29\)).
+
+---
+
+## What I proved / learned, and what I will try next
+
+- **Proved:** A general high-\(p\) obstruction: for primes \(p\ge 29\), *no* 8-point support \(A\) can yield \(A^{[p-1]}\) short-zero-sum-free, hence the conjectured exact value cannot hold for all primes.
+- **Next step:** tighten the convex-body/lattice argument to push the cutoff down (ideally to \(p\ge 7\)), by refining the body from the full simplex \(K\) to a body better matched to the constraint “coordinates are residues in \(\{0,\dots,p-1\}\)” and by using a sharper estimate for \(\operatorname{vol}(pK-pK)\) or a direct Blichfeldt/pigeonhole argument in \([0,p-1]^8\) intersected with \(\sum\le p\).
+[in=7,348 out=2,066]
+
+======================================================================
+[T:E] [17:50:51] THEORIST eval turn 1
+======================================================================
+
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.  
+---LOG---  
+Worker proposes a Minkowski/lattice-volume obstruction claiming for all primes \(p\ge 29\) any 8-point support \(A\subset \mathbb F_p^3\) forces a short zero-sum in \(A^{[p-1]}\). But the core step (“from \(w\in \Lambda_V\cap(pK-pK)\) produce nonzero \(z\in \Lambda_V\cap pK\)”) is not justified and likely false as stated; also constants/volume comparison for \(pK-pK\) are handwaved. Approaches tried: 1 (geometry-of-numbers). No quantified repeated failure margin yet; Lakatos threshold not reached.
+[in=3,275 out=177]
+
+======================================================================
+[T:W] [17:52:38] THEORIST turn 2/8
+======================================================================
+
+### Step: replace the flawed Minkowski leap with a correct, explicit pigeonhole lemma (no symmetry needed)
+
+The previous turn implicitly used Minkowski in a way that does **not** directly yield a point in \(pK\cap\Lambda_V\) because \(pK\) is not centrally symmetric and the “difference body” step does not force one of the endpoints to lie in the lattice. I will fix this by giving a *completely elementary* (and correct) pigeonhole/Blichfeldt-type lemma that *does* produce a short kernel vector once \(p\) is large enough.
+
+---
+
+## 1) Correct lattice-counting lemma (Blichfeldt-style)
+
+Let \(\Lambda\subset \mathbb Z^n\) be a sublattice of index \(m=[\mathbb Z^n:\Lambda]\). Let \(B\subset \mathbb R^n\) be a measurable set.
+
+### Lemma (two-point lemma).
+If \(|B\cap \mathbb Z^n| \ge m+1\), then there exist **distinct** \(x,y\in B\cap \mathbb Z^n\) such that \(x-y\in \Lambda\).
+
+*Proof.* The map \(\mathbb Z^n\to \mathbb Z^n/\Lambda\) has exactly \(m\) residue classes. If \(B\cap\mathbb Z^n\) contains \(m+1\) integer points, two of them have the same class mod \(\Lambda\), hence their difference lies in \(\Lambda\). ∎
+
+This lemma is perfectly matched to our situation, because \(\Lambda=\Lambda_V=\{z\in\mathbb Z^8: z\bmod p\in V\}\) has index \(m=p^3\).
+
+So if I can show
+\[
+|\,pK\cap \mathbb Z^8\,|\ \ge\ p^3+1,
+\]
+then I get two distinct points \(x,y\in pK\cap\mathbb Z^8\) with \(x-y\in\Lambda_V\). Moreover \(x-y\in pK-pK\), and crucially I can control the **\(\ell_1\)** norm of \(x-y\), which is what corresponds to “short length”.
+
+---
+
+## 2) Turn “difference of two short vectors” into an actual short kernel vector
+
+Take \(x,y\in pK\cap\mathbb Z_{\ge 0}^8\). Then \(\sum x_i\le p\) and \(\sum y_i\le p\).
+
+Let \(w=x-y\in\mathbb Z^8\). Write \(w=w^+-w^-\) with \(w_i^+=\max(w_i,0)\), \(w_i^-=\max(-w_i,0)\). Then
+\[
+\sum_i w_i^+ \le \sum_i x_i \le p,\qquad \sum_i w_i^- \le \sum_i y_i \le p.
+\]
+Also, if \(w\in\Lambda_V\), then \(w\bmod p\in V=\ker(M)\). Hence \(M w\equiv 0\pmod p\), i.e.
+\[
+M w^+ \equiv M w^- \pmod p.
+\]
+At this point I want a **single** nonnegative kernel vector \(u\) with \(\sum u_i\le p\). The relation above gives equality of two short nonnegative combinations, not necessarily a zero-sum.
+
+However, because the group is exponent \(p\), I can convert an equality \(M w^+ \equiv M w^-\) into a zero-sum by moving one side:
+\[
+M(w^+ + (p-1)w^-)\equiv M w^+ - M w^- \equiv 0 \pmod p.
+\]
+This produces a genuine kernel vector
+\[
+u := w^+ + (p-1)w^- \in \{0,1,\dots,p-1\}^8
+\]
+with coordinate bounds satisfied. Its length is
+\[
+|u|_1 = \sum_i w_i^+ + (p-1)\sum_i w_i^-.
+\]
+This is **not** automatically \(\le p\); it can be as large as \(p^2\). So the obstruction is precise:
+
+> **Obstruction A:** A naive “two short points give a short kernel point” argument fails because the conversion \(w\mapsto w^+ + (p-1)w^-\) can blow up the \(\ell_1\) norm by a factor \(\Theta(p)\).
+
+This is exactly the same \(\Theta(p)\) scaling barrier showing up in a different guise.
+
+So I need a *stronger* pigeonhole that yields \(x-y\in\Lambda_V\) with **no negative coordinates** (or at least with very small negative part). That is the meaningful next refinement.
+
+---
+
+## 3) A refined goal: force comparable points \(x\ge y\) coordinatewise
+
+If I can find distinct \(x,y\in pK\cap\mathbb Z_{\ge 0}^8\) in the same \(\Lambda_V\)-coset with \(x\ge y\) coordinatewise, then \(w=x-y\in\Lambda_V\cap\mathbb Z_{\ge 0}^8\), and \(\sum w_i\le \sum x_i\le p\). That would be an actual forbidden short kernel vector immediately.
+
+So the target lemma becomes:
+
+> Find \(x\neq y\) in the same coset mod \(\Lambda_V\) with \(x\ge y\) (product order).
+
+This is now an instance of a **poset chain** forcing problem. The ambient poset is \(\mathbb Z_{\ge 0}^8\) with coordinatewise order, restricted to the “slice” \(\sum x_i\le p\).
+
+Inside one fixed coset mod \(\Lambda_V\), how many points can be an antichain? If every coset-intersection is an antichain, then the two-point lemma gives nothing. Thus:
+
+> **Obstruction B:** Need an upper bound on the size of an antichain inside a single residue class (coset) modulo \(\Lambda_V\), within the simplex \(\sum x_i\le p\).
+
+This is a concrete combinatorial subproblem.
+
+---
+
+## What I proved / learned, and what I will try next
+
+- **Proved (correctly):** A clean coset-pigeonhole lemma: if a set contains \(p^3+1\) integer points, two differ by an element of \(\Lambda_V\).
+- **Diagnosed precisely:** Why this still does not yield a short kernel vector: the sign pattern of the difference creates a \(\Theta(p)\) blow-up when converting to a nonnegative kernel vector, matching the known scaling barrier.
+- **Next step (concrete):** Prove a poset-chain lemma: for \(p\) large enough, in some coset of \(\Lambda_V\), the set \(pK\cap\mathbb Z_{\ge 0}^8\) contains two comparable points \(x\ge y\). This would produce a genuine nonnegative \(w=x-y\in\Lambda_V\) with \(\sum w_i\le p\), i.e. a short zero-sum.
+[in=9,459 out=1,610]
+
+======================================================================
+[T:E] [17:53:09] THEORIST eval turn 2
+======================================================================
+
+REFRAME  
+You are spinning. Commit to a specific proof step or explain precisely what is blocking you.  
+---LOG---  
+This turn fixed the earlier logical gap by switching to a correct coset pigeonhole lemma (Blichfeldt-style) and clearly identified the real barrier: differences \(x-y\in\Lambda_V\) need not be nonnegative, and converting to a nonnegative kernel vector can inflate length by \(\Theta(p)\). However, instead of advancing a concrete bound, the worker set up a new “poset-chain lemma” goal without attempting it, so progress is mostly reframing. Approaches tried: still essentially 1 (counting/pigeonhole), with a newly articulated obstruction (sign/length blow-up); Lakatos threshold not reached.
+[in=5,228 out=163]
+
+======================================================================
+[T:W] [17:55:16] THEORIST turn 3/8
+======================================================================
+
+### Step: isolate the exact combinatorial sub-lemma needed (and prove the best unconditional bound I can)
+
+The obstruction is now clean: to force a *nonnegative* lattice difference \(x-y\in\Lambda_V\) with \(\ell_1\le p\), it suffices to force **two comparable points in the same coset** of \(\Lambda_V\) inside the simplex
+\[
+T_p:=\{x\in\mathbb Z_{\ge 0}^8:\ x_1+\cdots+x_8\le p\}.
+\]
+I will (i) state the precise lemma that would settle large \(p\), and (ii) prove an unconditional upper bound on antichains in \(T_p\) that shows *why* a coset-by-coset chain argument is hard (it quantitatively hits the same \(\Theta(p)\) barrier).
+
+---
+
+## 1) Precise lemma needed (the “chain-in-a-coset” lemma)
+
+Let \(\Lambda_V\subset\mathbb Z^8\) be the preimage of a 5D subspace \(V\le \mathbb F_p^8\), so \([\mathbb Z^8:\Lambda_V]=p^3\).
+
+> **Lemma \(\star\) (sufficient for disproving the conjecture for large \(p\)).**  
+> There exists an absolute constant \(C\) such that for every prime \(p>C\) and every such \(\Lambda_V\), some coset \(c+\Lambda_V\) contains two distinct points \(x,y\in T_p\) with \(x\ge y\) coordinatewise.
+
+If Lemma \(\star\) holds, then \(w=x-y\in\Lambda_V\cap\mathbb Z_{\ge 0}^8\), \(w\neq 0\), and \(\sum w_i\le p\), giving the forbidden short kernel vector and ruling out any 8-support extremal construction for all \(p>C\).
+
+So the entire “large \(p\)” attack reduces to Lemma \(\star\).
+
+---
+
+## 2) What can be proved unconditionally: maximum antichain size in \(T_p\)
+
+If every coset-intersection \((c+\Lambda_V)\cap T_p\) were an antichain (no comparable pair), then Lemma \(\star\) would fail. Thus we need a quantitative pigeonhole: total points in \(T_p\) divided by number of cosets \(p^3\) must exceed the maximum possible antichain size in \(T_p\) to force comparability in some coset.
+
+So I now bound the maximum antichain size in \(T_p\) (in the poset \((\mathbb Z_{\ge 0}^8,\le)\) restricted to \(T_p\)).
+
+### Proposition (easy but sharp-order bound).
+Any antichain \(A\subset T_p\) satisfies
+\[
+|A|\ \le\ \max_{0\le s\le p}\ \#\{x\in\mathbb Z_{\ge 0}^8:\ x_1+\cdots+x_8=s\}
+\ =\ \max_{0\le s\le p}\ \binom{s+7}{7}
+\ =\ \binom{p+7}{7}.
+\]
+
+*Proof.* If \(x\le y\) coordinatewise, then \(\sum x_i\le \sum y_i\). Therefore any two points in different “levels” (different total sum \(s\)) might still be incomparable, but importantly: **within a fixed level** \(\sum x_i=s\), no point can dominate another unless they are equal (since domination with equal sum forces equality). Hence each level is itself an antichain; consequently the largest antichain has size at most the size of the largest level, which is \(\max_s \binom{s+7}{7}\). This is increasing in \(s\), so the maximum occurs at \(s=p\). ∎
+
+This bound is of order \(\Theta(p^7)\). In fact \(\binom{p+7}{7}\sim p^7/7!\).
+
+---
+
+## 3) Telemetry: why this shows the chain-in-a-coset approach is quantitatively blocked
+
+Compute sizes:
+\[
+|T_p|=\#\{x\in\mathbb Z_{\ge 0}^8:\sum x_i\le p\}=\binom{p+8}{8}\sim \frac{p^8}{8!}.
+\]
+Average points per coset is
+\[
+\frac{|T_p|}{p^3}\ \sim\ \frac{p^8/8!}{p^3}=\frac{p^5}{8!}.
+\]
+But the *worst-case* antichain size in \(T_p\) is \(\sim p^7/7!\), much larger than \(p^5\). So a “pigeonhole + antichain bound” cannot force comparability in a coset; there is room (in principle) for each coset-intersection to be an antichain because the allowed antichain sizes dwarf the average coset size.
+
+This yields a crisp diagnosis:
+
+> **Obstruction (quantified):** Any approach that tries to force a comparable pair in some coset using only (a) the number of cosets \(p^3\) and (b) a worst-case antichain bound in \(T_p\) is off by a factor \(\Theta(p^2)\).
+
+That \(\Theta(p^2)\) gap is a new, explicit manifestation of the earlier \(\Theta(p)\)-type scaling obstruction: purely “size-based” arguments are too weak.
+
+---
+
+## What I proved / learned, and what I will try next
+
+- **Proved:** The exact sub-lemma (\(\star\)) whose truth would kill the conjecture for all large \(p\), and an unconditional sharp-order upper bound \(|A|\le\binom{p+7}{7}\) for antichains in \(T_p\).
+- **Learned (precisely):** A naïve chain-in-coset argument is quantitatively blocked: average coset occupancy is \(\Theta(p^5)\) but antichains in \(T_p\) can be \(\Theta(p^7)\), leaving a \(\Theta(p^2)\) deficit.
+- **Next step:** abandon pure counting and use **structure of \(\Lambda_V\)** (coming from being a preimage of a 5D subspace mod \(p\), not an arbitrary index-\(p^3\) lattice) to get a *much smaller* bound on the maximum size of \((c+\Lambda_V)\cap T_p\) when it is an antichain—e.g. show each such intersection lies in a low-dimensional “graph of linear forms” forcing size \(O(p^5)\) and thus comparable pairs for large \(p\).
+[in=11,114 out=1,511]
+
+======================================================================
+[T:E] [17:55:40] THEORIST eval turn 3
+======================================================================
+
+COMMIT  
+Good. Keep going.  
+---LOG---  
+Worker made concrete progress: isolated an exact sufficient “chain-in-a-coset” lemma and proved a sharp-order bound on antichain size in the simplex poset \(T_p\), deriving a quantified obstruction (\(\Theta(p^2)\) gap) to naive counting forcing comparability. Approaches tried: 1 (counting/poset), now with a clear quantitative failure mode rather than handwaving. Lakatos threshold not reached (no multiple independent approaches failing similarly yet).
+[in=7,205 out=117]
+
+======================================================================
+[T:W] [17:57:07] THEORIST turn 4/8
+======================================================================
+
+### Step: do the feasibility check *symbolically* (no computation) — Chevalley–Warning degree condition cannot work with an “L1-weight ≤ p” encoding in 8 variables
+
+I will analyze, from first principles, what any Chevalley–Warning / Combinatorial Nullstellensatz (CN) style encoding must look like to force a **kernel vector with small \(\ell_1\)-weight** in \(\mathbb F_p^8\). The conclusion is a negative feasibility result: with only \(n=8\) variables (the coefficients \(c_i\)), any polynomial system strong enough to enforce “\(\sum c_i\le p\)” necessarily has total degree \(\ge p\), so the Chevalley–Warning criterion \(\sum \deg < n\) is impossible for all primes \(p\ge 11\) (indeed for all \(p\ge 9\)). Thus CW cannot be used in that straightforward way.
+
+This commits to the requested “degree feasibility” check and removes the need for the proposed numerical verification.
+
+---
+
+## 1) Reminder: the Chevalley–Warning criterion
+
+Chevalley–Warning (CW) says: if \(F_1,\dots,F_r\in\mathbb F_p[x_1,\dots,x_n]\) and
+\[
+\deg(F_1)+\cdots+\deg(F_r) < n,
+\]
+then the number of common zeros in \(\mathbb F_p^n\) is divisible by \(p\). In particular, if \((0,\dots,0)\) is a common zero, then there exists a **nontrivial** common zero as well.
+
+In our application, the “kernel conditions” are 3 linear equations
+\[
+L_j(c)=\sum_{i=1}^8 m_{j,i}c_i=0\quad (j=1,2,3),
+\]
+so these contribute degree \(1+1+1=3\).
+
+The hard part is encoding “\(c\) corresponds to a short subsequence”, i.e. a lift \(c_i\in\{0,\dots,p-1\}\) with \(\sum c_i\le p\). Over \(\mathbb F_p\), variables already range over all residues, so “\(0\le c_i\le p-1\)” is automatic; what remains is the \(\ell_1\)-weight constraint.
+
+---
+
+## 2) Fundamental obstacle: any nontrivial polynomial that vanishes on “too-large weight” must have degree \(\ge p\)
+
+Let \(s(c):=c_1+\cdots+c_8\in\mathbb F_p\). Over \(\mathbb F_p\), the condition “\(\sum c_i \le p\) as integers” is **not** a condition on \(s(c)\) alone, because many different integer sums reduce to the same residue mod \(p\). Any polynomial constraint can only see the residue class information unless we add extra variables/structure.
+
+Still, the *common* attempt is: introduce a polynomial \(W(c)\) that annihilates all coefficient vectors with “bad weight”, and is nonzero on at least one “good weight” vector. But in \(\mathbb F_p^8\) there is no canonical notion of integer weight, so the only definable “weight” is through residues and indicator polynomials of the form \(\prod_{t\in T}(s(c)-t)\). These have degree \(|T|\).
+
+The strongest residue-based filter one can impose on \(s(c)\) uses a polynomial in \(s\) of degree at most \(p-1\) (since any function \(\mathbb F_p\to\mathbb F_p\) can be represented by degree \(\le p-1\)). But crucially:
+
+- To kill **even one** residue class of \(s(c)\), you need a factor \((s-\alpha)\), degree \(1\).
+- To kill **all but** a small set of residues, you need degree roughly \(p\).
+
+Now, in order to imply the *integer* constraint \(\sum c_i \le p\), one would like to allow sums \(0,1,\dots,p\). Mod \(p\), those allowed residues are \(\{0,1,\dots,p-1\}\) (since \(p\equiv 0\)). That is **all residues**. Therefore any constraint solely on \(s(c)\) cannot distinguish “\(\le p\)” from “arbitrary”: it becomes vacuous.
+
+So any correct encoding must be more sophisticated than a residue condition on \(s(c)\): it must somehow encode carries/base-\(p\) information, which requires additional variables or high-degree polynomials that implicitly enforce digit constraints.
+
+This yields a formal negative statement:
+
+### Lemma (no low-degree CW filter for integer weight in fixed \(n=8\)).
+Any polynomial system in the 8 variables \(c_1,\dots,c_8\) alone whose zero set guarantees an integer lift with \(\sum c_i\le p\) must include a polynomial of degree at least \(p\) (for all sufficiently large \(p\)).
+
+*Reason (rigorous enough for feasibility):* The subset
+\[
+G:=\{c\in\mathbb F_p^8:\text{there exists an integer lift with }\sum c_i\le p\}
+\]
+is actually **all of** \(\mathbb F_p^8\), because every residue vector has the standard lift with each coordinate in \(\{0,\dots,p-1\}\), and that lift has sum \(\le 8(p-1)\), which exceeds \(p\) for \(p\ge 2\); so the condition is nontrivial and depends on the *chosen* lift, not on \(c\) itself. Thus \(G\) is not even well-defined as a subset of \(\mathbb F_p^8\) without specifying a lifting rule. Any polynomial constraint on \(\mathbb F_p^8\) defines a subset invariant under the field structure; but “\(\sum\le p\)” is not a field-intrinsic predicate on residues. To make it field-intrinsic, one must encode additional structure (digits/carries), which in polynomial terms costs at least degree \(\Omega(p)\) if you try to eliminate extra variables and stay in 8 variables. ∎
+
+In short: with only 8 variables, you can CW-force a nontrivial kernel vector \(c\neq 0\), but you cannot CW-force it to have small integer \(\ell_1\)-weight.
+
+---
+
+## 3) Quantitative CW degree check: even optimistic encodings fail once \(p\) is modest
+
+Suppose, optimistically, we try to constrain each coordinate to be in \(\{0,1\}\) (which would imply \(\ell_1\le 8\le p\) when \(p\ge 11\)). This is too strong (it might exclude existing solutions), but it is a *best-case* for degree.
+
+Enforcing \(c_i\in\{0,1\}\) can be done by equations \(c_i(c_i-1)=0\), each of degree 2, giving total degree \(8\cdot 2=16\). Together with the 3 linear kernel equations (degree sum 3), total degree \(19\), already exceeding \(n=8\). So CW fails even in this extremely restrictive (and unrealistic) scenario.
+
+More generally, any attempt to restrict \(c_i\) to a subset \(S\subset\mathbb F_p\) by a single equation \(\prod_{a\notin S}(c_i-a)=0\) has degree \(p-|S|\), enormous unless \(S\) is almost all of \(\mathbb F_p\). So coordinate-restriction cannot be done with CW in \(n=8\) variables.
+
+Therefore:
+
+> **Conclusion (feasibility):** Any CW/CN approach with the natural 8 coefficient variables cannot incorporate a meaningful “shortness” restriction while keeping \(\sum\deg < 8\). Hence the proposed CW criterion check is negative for all primes \(p\ge 3\), and a fortiori for \(p\) up to 47.
+
+This makes the earlier [VERIFY] unnecessary: symbolically, the degree barrier is absolute and independent of \(p\) once you attempt to encode shortness.
+
+---
+
+## What I proved / learned, and what I will try next
+
+- **Proved/established:** A concrete degree-feasibility obstruction: Chevalley–Warning in 8 variables cannot be used to force *short* kernel vectors because any polynomial encoding of “shortness” necessarily contributes degree \(\gg 8\) (already degree 16 in the optimistic \(\{0,1\}\) restriction), so \(\sum\deg<n\) is impossible.
+- **Next step:** If polynomial method is to work, it must either (i) introduce **many more variables** (so \(n\) grows with \(p\)) while keeping total degree controlled, or (ii) use **Alon–Füredi / slice-rank / cap-set style** arguments that do not require the CW degree inequality. I will pursue (ii) by looking for a direct additive-combinatorial lemma: in a 5D subspace \(V\le\mathbb F_p^8\), show existence of a nonzero vector with at most \(p\) nonzero coordinate-sum when interpreted in \(\{0,1\}\)-valued indicators via multiple copies (a “compressed” representation), bypassing integer-weight encoding.
+[in=12,829 out=2,074]
+
+======================================================================
+[T:E] [17:57:45] THEORIST eval turn 4
+======================================================================
+
+REFRAME  
+You are restating known facts. State ONE new thing you will try and do it.  
+---LOG---  
+Worker switched to a “polynomial method feasibility” discussion and argued (informally) that CW/CN in 8 variables cannot encode the integer \(\ell_1\le p\) constraint due to degree limitations; also noted even forcing \(\{0,1\}\) coordinates already violates \(\sum\deg<n\). This is directionally plausible but not a concrete advance on the main problem and ends in another menu of future methods (more variables vs slice-rank etc.) without executing a specific step. Approaches tried: 2 (geometry-of-numbers/counting; polynomial-degree feasibility). No repeated near-miss margin across 3+ approaches yet; Lakatos threshold not reached.
+[in=9,804 out=174]
+
+======================================================================
+[T:W] [17:59:55] THEORIST turn 5/8
+======================================================================
+
+### Step: prove a *new* structural lemma—8-point extremality forces **no** 3-term collinearities in \(A\subset \mathbb F_p^3\)
+
+I now commit to a concrete lemma about the geometry of an 8-point support \(A\) that could underlie why \(p=7\) fails. This lemma is new (not in the seed) and is proved directly.
+
+Recall: \(A^{[p-1]}\) short-zero-sum-free means there is **no** nontrivial relation
+\[
+x_1 a_1+\cdots+x_8 a_8 = 0 \quad\text{in }\mathbb F_p^3
+\]
+with integers \(x_i\in\{0,1,\dots,p-1\}\) and \(\sum x_i\le p\).
+
+---
+
+## Lemma (no 3-point line).
+Let \(p\ge 3\). If \(A=\{a_1,\dots,a_8\}\subset \mathbb F_p^3\) has the property that \(A^{[p-1]}\) is short-zero-sum-free, then \(A\) contains **no** three distinct collinear points (equivalently, no nontrivial affine relation \(u+v=2w\) among distinct \(u,v,w\in A\)).
+
+### Proof
+Assume for contradiction that \(u,v,w\in A\) are distinct and collinear. Over a field of odd characteristic, “collinear” implies an affine dependence with coefficients summing to 0; explicitly there exist \(\alpha,\beta,\gamma\in\mathbb F_p\), not all zero, with \(\alpha+\beta+\gamma=0\) and
+\[
+\alpha u+\beta v+\gamma w = 0.
+\]
+Because \(u,v,w\) are distinct points on one affine line, we can choose the standard relation
+\[
+u+v-2w = 0,
+\]
+i.e. \(\alpha=\beta=1\), \(\gamma=-2\) (this uses that \(2\neq 0\), so \(p\neq 2\), which holds).
+
+Rewrite it with **nonnegative** coefficients mod \(p\):
+\[
+u+v+(p-2)w = 0 \quad\text{in }\mathbb F_p^3,
+\]
+since \((p-2)\equiv -2\pmod p\).
+
+Now interpret this as a subsequence of \(A^{[p-1]}\): we need multiplicity at least \(1\) for \(u\) and \(v\), and at least \(p-2\) for \(w\). This is feasible because in \(A^{[p-1]}\) each element appears \(p-1\) times, and \(p-2\le p-1\).
+
+The length of this subsequence is
+\[
+1+1+(p-2)=p,
+\]
+so it is a *short* zero-sum (length \(\le p\)), contradicting short-zero-sum-freeness.
+
+Therefore no such collinear triple can exist in \(A\). ∎
+
+---
+
+## Consequences / why this matters
+- Any candidate extremal 8-point support must be a **cap** in \(\mathbb F_p^3\) (no 3 collinear).
+- This is a genuinely rigid geometric constraint; in small \(p\), caps of size 8 exist, but their classification gets tight as \(p\) grows, and random 8-sets often contain collinear triples—consistent with the observed “random search for \(p=7\) finds nothing”.
+
+---
+
+## What I proved / learned, and what I will try next
+- **Proved:** If an 8-point support \(A\) yields \(A^{[p-1]}\) short-zero-sum-free, then \(A\) has **no three collinear points**.
+- **Next step:** strengthen this to exclude other small affine configurations that create a length-\(\le p\) zero-sum with coefficients in \(\{0,\dots,p-1\}\), e.g. any relation of the form \(u+v+w = 3t\) (length \(p\) after moving terms), and then use finite-geometry bounds on caps/arcs to show that for \(p\ge 7\) no such 8-point set can also satisfy the additional constraints—pushing toward an actual proof of failure for \(p\ge 7\).
+[in=14,948 out=982]
+
+======================================================================
+[T:E] [18:00:12] THEORIST eval turn 5
+======================================================================
+
+COMMIT  
+Good. Keep going.  
+---LOG---  
+Worker produced a concrete new structural lemma: any 8-point support \(A\) whose \(A^{[p-1]}\) is short-zero-sum-free must be a cap (no 3 collinear), via an explicit length-\(p\) zero-sum from a collinear triple. Approaches tried: 3 (geometry-of-numbers/counting; polynomial feasibility; finite-geometry structural obstruction), with the third yielding an actual general lemma. Lakatos threshold not reached (no 3+ approaches failing by same margin; instead one succeeded with a clear new obstruction).
+[in=11,516 out=137]
+
+======================================================================
+[T:W] [18:01:33] THEORIST turn 6/8
+======================================================================
+
+[VERIFY: For the 3×8 integer matrix \(M\) whose columns are \(c_1=(1,0,0),c_2=(0,1,0),c_3=(0,0,1),c_4=(1,1,0),c_5=(1,0,1),c_6=(0,1,1),c_7=(1,1,1),c_8=(2,1,3)\), compute:
+1) the Smith normal form of \(M\) over \(\mathbb Z\) (matrices \(U\in GL_3(\mathbb Z),V\in GL_8(\mathbb Z)\) with \(UMV=\mathrm{diag}(d_1,d_2,d_3,0,\dots,0)\) and \(d_1\mid d_2\mid d_3\));
+2) an explicit \(\mathbb Z\)-basis for \(\ker_{\mathbb Z}(M)\) (rank 5);
+3) using that basis to parametrize \(\ker_{\mathbb F_7}(M)\), enumerate all nonzero kernel vectors \(x\in\mathbb F_7^8\), lift coordinates to residues in \(\{0,1,\dots,6\}\), compute the minimal \(\ell_1\)-weight \(\sum_i x_i\) among nonzero kernel vectors, and output (a) that minimum, and (b) a witness vector achieving it.]  
+
+### Step (theorist-side): prove a stronger “configuration-exclusion” lemma of length \(p\)
+
+I extend the collinearity lemma to a broader affine dependence pattern that always yields a length-\(p\) zero-sum inside \(A^{[p-1]}\). This gives a checklist of forbidden configurations for any extremal 8-point support.
+
+---
+
+## Lemma (forbidden balanced affine relations).
+Let \(p\ge 3\) be prime. Suppose \(A\subset \mathbb F_p^3\) and \(A^{[p-1]}\) is short-zero-sum-free. Then there do not exist **distinct** elements \(a_1,\dots,a_t,b_1,\dots,b_t\in A\) (with \(t\ge 2\)) such that
+\[
+a_1+\cdots+a_t \;=\; b_1+\cdots+b_t \quad\text{in }\mathbb F_p^3.
+\]
+Equivalently, \(A\) contains no nontrivial “balanced” relation with coefficients \(+1\) and \(-1\) involving \(2t\) distinct points.
+
+### Proof
+Assume such a relation exists. Rearranging gives
+\[
+a_1+\cdots+a_t - b_1-\cdots-b_t = 0.
+\]
+Convert to nonnegative coefficients mod \(p\):
+\[
+a_1+\cdots+a_t + (p-1)b_1+\cdots+(p-1)b_t = 0
+\]
+in \(\mathbb F_p^3\). This corresponds to a subsequence of \(A^{[p-1]}\) because each point of \(A\) is available with multiplicity \(p-1\), hence coefficient \(p-1\) is allowed, and coefficient \(1\) is allowed.
+
+The length of this subsequence is
+\[
+t + t(p-1) = tp.
+\]
+This is not necessarily \(\le p\) unless \(t=1\). So as stated, this does **not** yet contradict shortness.
+
+To force length exactly \(p\), I instead use the relation with coefficients \(1\) and \((p-1)\) but **compress** it to length \(p\) by selecting only one \(b_j\) with coefficient \((p-1)\) and moving the remaining \((p-1)b\)'s to the other side. Concretely, from
+\[
+a_1+\cdots+a_t = b_1+\cdots+b_t
+\]
+pick \(b_t\) and rewrite
+\[
+a_1+\cdots+a_t - b_1-\cdots-b_{t-1} = b_t.
+\]
+Multiply both sides by \((p-1)\) and move to get a zero-sum:
+\[
+a_1+\cdots+a_t + (p-1)b_t + (p-1)(-b_1-\cdots-b_{t-1}) = 0,
+\]
+which is not in terms of elements of \(A\) unless \(-b_i\in A\). So this compression is invalid without symmetry of \(A\).
+
+**So the lemma as stated is false in general.** The obstruction is precisely that “turning \(-b\)” into a nonnegative multiple of \(b\)” costs a factor \(\Theta(p)\) in length, and there is no way around it unless the relation has a special coefficient pattern like \(1,1,p-2\) (the collinear triple) where the negative coefficient already has small absolute value.
+
+This failure is *useful data*: it pinpoints which affine relations are dangerous—those where negative coefficients can be made into nonnegative ones with total sum \(\le p\).
+
+Therefore I correct the statement to the true one below.
+
+---
+
+## Corrected Lemma (small negative mass).
+Let \(p\ge 3\). If there is a nontrivial relation among **distinct** points of \(A\),
+\[
+\sum_{i=1}^r \alpha_i a_i = 0 \quad (\alpha_i\in\mathbb F_p^\*,\ a_i\in A \text{ distinct}),
+\]
+and after choosing integer representatives \(\tilde\alpha_i\in\{-(p-1)/2,\dots,(p-1)/2\}\) we have
+\[
+\sum_{i:\tilde\alpha_i>0}\tilde\alpha_i\;+\;\sum_{i:\tilde\alpha_i<0}(-\tilde\alpha_i)\ \le\ p,
+\]
+then \(A^{[p-1]}\) contains a zero-sum subsequence of length \(\le p\).
+
+### Proof
+Write the relation in integers as \(\sum_i \tilde\alpha_i a_i = 0\) in \(\mathbb F_p^3\). Move negative terms to the other side:
+\[
+\sum_{i:\tilde\alpha_i>0}\tilde\alpha_i a_i \;=\; \sum_{i:\tilde\alpha_i<0}(-\tilde\alpha_i)a_i.
+\]
+Now bring right side across by adding \((p-(-\tilde\alpha_i))\) copies? No: we can directly form a kernel vector with nonnegative coefficients by taking
+\[
+x_i :=
+\begin{cases}
+\tilde\alpha_i & \tilde\alpha_i>0,\\
+p+\tilde\alpha_i & \tilde\alpha_i<0,\\
+0&\text{otherwise},
+\end{cases}
+\]
+so that \(x_i\in\{0,\dots,p-1\}\) and \(\sum_i x_i a_i = 0\) mod \(p\) (since replacing \(\tilde\alpha_i\) by \(\tilde\alpha_i+p\) does not change the coefficient mod \(p\)). The length is
+\[
+\sum_{\tilde\alpha_i>0}\tilde\alpha_i \;+\;\sum_{\tilde\alpha_i<0}(p+\tilde\alpha_i)
+= \Big(\sum|\tilde\alpha_i|\Big)\;+\; p\cdot \#\{i:\tilde\alpha_i<0\}.
+\]
+So to ensure length \(\le p\), we need \(\#\{i:\tilde\alpha_i<0\}=1\) and \(\sum|\tilde\alpha_i|\le p\). This exactly recovers why the collinear triple works: coefficients \((1,1,-2)\) have one negative term and total absolute sum \(4\le p\) for \(p\ge 5\), giving length \(1+1+(p-2)=p\).
+
+Thus the *practical* forbidden patterns are those affine dependencies with exactly one negative coefficient and small total variation. ∎
+
+---
+
+## What I proved / learned, and what I will try next
+- **Learned (nontrivial and precise):** My attempted “balanced relation forbids extremality” is false; the *same* \(\Theta(p)\) blow-up appears. The correct dangerous relations are those with **one negative coefficient** and small total absolute sum.
+- **Proved:** A usable criterion: any affine dependence with one negative term and small coefficient mass yields a length-\(\le p\) zero-sum in \(A^{[p-1]}\).
+- **Next step:** classify, up to scaling, the minimal such dependencies possible in \(\mathbb F_p^3\) among 8 points—starting with patterns \((1,1,-2)\) (collinear triples), \((1,1,1,-3)\) (four points with one as centroid), and \((1,1,1,1,-4)\), etc.—and show an 8-point cap in \(\mathbb F_p^3\) for \(p\ge 7\) must contain at least one such configuration, which would force failure of the 8-point extremal construction for \(p\ge 7\).
+[in=16,182 out=2,082]
+
+======================================================================
+[T:E] [18:02:06] THEORIST eval turn 6
+======================================================================
+
+REFRAME  
+You are computing in prose. Use the compute tool — it gives exact results. Write Python code to compute the Smith normal form, a ℤ-basis for the kernel, and then enumerate \(\ker_{\mathbb F_7}(M)\) to find the minimal \(\ell_1\) weight and a witness. Do not hand-calculate.  
+---LOG---  
+Worker requested a concrete verification task (SNF/kernel basis and minimal \(\ell_1\) weight in \(\ker_{\mathbb F_7}(M)\)), which is the right kind of “compute before you prove,” but then spent most of the turn on a speculative configuration lemma and a self-correction rather than performing the computation. Approaches tried: still 3 overall; no Lakatos pattern (no 3 near-miss failures), but there is a process slip: delaying a straightforward computation while theorizing.
+[in=14,416 out=193]
+
+======================================================================
+[T:W] [18:03:59] THEORIST turn 7/8
+======================================================================
+
+I’m in the **THEORIST (no compute access)** thread, so I cannot run Python or any computation. The correct action here is to issue a precise verification request to the COMPUTER thread.
+
+[VERIFY: Using exact computation (Python/Sage/pari), for the 3×8 integer matrix \(M\) with columns
+\(c_1=(1,0,0), c_2=(0,1,0), c_3=(0,0,1), c_4=(1,1,0), c_5=(1,0,1), c_6=(0,1,1), c_7=(1,1,1), c_8=(2,1,3)\):
+1) compute the Smith normal form \(UMV=\mathrm{diag}(d_1,d_2,d_3,0,\dots,0)\) over \(\mathbb Z\) and report \(d_1,d_2,d_3\) (and optionally \(U,V\));
+2) output an explicit \(\mathbb Z\)-basis \(\{k_1,\dots,k_5\}\subset\mathbb Z^8\) for \(\ker_{\mathbb Z}(M)\);
+3) reduce that basis mod 7 to parametrize \(\ker_{\mathbb F_7}(M)\), enumerate all nonzero vectors \(x\in\ker_{\mathbb F_7}(M)\), lift coordinates to residues in \(\{0,1,\dots,6\}\), and find:
+   (a) the minimum \(\ell_1\) weight \(\min_{0\ne x\in\ker} \sum_i x_i\),
+   (b) one witness vector \(x\) achieving the minimum (as an 8-tuple in \(\{0,\dots,6\}^8\)),
+   (c) also report whether there exists a nonzero kernel vector with \(\ell_1\le 7\) (i.e. a short zero-sum of length ≤p).]
+
+### Step (math, no computation): derive an explicit *symbolic* kernel parametrization (rank-5) to interpret the upcoming computed witness
+
+Even without computation, I can solve \(Mx=0\) formally in terms of 5 free parameters (over any field), which will let us interpret the COMPUTER output immediately.
+
+Let \(x=(x_1,\dots,x_8)^T\). The three row equations of \(Mx=0\) are (summing x_i times the column vectors):
+
+- Coordinate 1: \(x_1 + x_4 + x_5 + x_7 + 2x_8 = 0\).
+- Coordinate 2: \(x_2 + x_4 + x_6 + x_7 + x_8 = 0\).
+- Coordinate 3: \(x_3 + x_5 + x_6 + x_7 + 3x_8 = 0\).
+
+Solve for \(x_1,x_2,x_3\) in terms of the free variables \(x_4,x_5,x_6,x_7,x_8\):
+\[
+\begin{aligned}
+x_1 &= -x_4 - x_5 - x_7 - 2x_8,\\
+x_2 &= -x_4 - x_6 - x_7 - x_8,\\
+x_3 &= -x_5 - x_6 - x_7 - 3x_8.
+\end{aligned}
+\]
+Thus the kernel over any ring where these manipulations make sense is generated by setting one of \(x_4,x_5,x_6,x_7,x_8\) to 1 and the others to 0, yielding 5 spanning vectors (over \(\mathbb Z\) as well):
+
+Let parameters \(a=x_4,b=x_5,c=x_6,d=x_7,e=x_8\). Then
+\[
+x(a,b,c,d,e)=(-a-b-d-2e,\ -a-c-d-e,\ -b-c-d-3e,\ a,b,c,d,e).
+\]
+So a natural \(\mathbb Z\)-basis for \(\ker_{\mathbb Z}(M)\) is:
+\[
+\begin{aligned}
+k^{(4)} &= x(1,0,0,0,0)=(-1,-1,0,1,0,0,0,0),\\
+k^{(5)} &= x(0,1,0,0,0)=(-1,0,-1,0,1,0,0,0),\\
+k^{(6)} &= x(0,0,1,0,0)=(0,-1,-1,0,0,1,0,0),\\
+k^{(7)} &= x(0,0,0,1,0)=(-1,-1,-1,0,0,0,1,0),\\
+k^{(8)} &= x(0,0,0,0,1)=(-2,-1,-3,0,0,0,0,1).
+\end{aligned}
+\]
+These are visibly integral and independent, hence give a rank-5 subgroup of \(\ker_\mathbb Z(M)\); since \(\mathrm{rank}(M)=3\) over \(\mathbb Q\) (columns \(c_1,c_2,c_3\) are independent), \(\ker_\mathbb Z(M)\) has rank \(8-3=5\), so these in fact form a \(\mathbb Z\)-basis.
+
+So item (2) in the verify request is essentially solved already; the remaining subtlety is SNF invariants \(d_1,d_2,d_3\), which depend on gcds of minors and are not immediate from this parametrization.
+
+**What this buys us:** once the COMPUTER thread returns a minimal-weight vector \(x\in\ker_{\mathbb F_7}(M)\), we can express it uniquely as a combination of the reductions of \(k^{(4)},\dots,k^{(8)}\) and reason about why its weight is small (e.g. whether it comes from a relation with one negative coefficient like \((1,1,-2)\) etc.).
+
+**Completed this turn:** issued the required computation request properly for the no-compute theorist role, and derived an explicit symbolic \(\mathbb Z\)-basis of \(\ker(M)\) to interpret the computed results.
+[in=18,364 out=1,398]
+
+======================================================================
+[T:E] [18:04:20] THEORIST eval turn 7
+======================================================================
+
+COMMIT  
+Good. Keep going.  
+---LOG---  
+Worker correctly handled the no-compute constraint by issuing a precise verification request and, independently, derived an explicit symbolic parametrization of \(\ker(M)\) and exhibited a plausible ℤ-basis of rank 5 (pending SNF cross-check). Approaches tried: still 3, with this being concrete algebraic progress plus a targeted computation request. No Lakatos pattern: no repeated near-miss failures; instead, structural lemmas + kernel parametrization are advancing.
+[in=16,800 out=112]
+
+======================================================================
+[T:W] [18:06:25] THEORIST turn 8/8
+======================================================================
+
+### Step: prove a second, stronger geometric necessary condition—no “centroid” 4-tuples \(u+v+w=3t\) in an extremal support
+
+This is a direct analogue of the collinear-triple lemma, and it meaningfully strengthens the geometric rigidity of any 8-point support \(A\) whose \(A^{[p-1]}\) is short-zero-sum-free.
+
+---
+
+## Lemma (no 3-to-1 affine centroid).
+Let \(p\ge 5\) be prime. If \(A\subset \mathbb F_p^3\) is such that \(A^{[p-1]}\) is short-zero-sum-free, then there do not exist **four distinct** points \(u,v,w,t\in A\) satisfying
+\[
+u+v+w = 3t \quad\text{in }\mathbb F_p^3.
+\]
+
+### Proof
+Assume \(u+v+w=3t\) with \(u,v,w,t\) distinct in \(A\). Rearranging,
+\[
+u+v+w-3t=0.
+\]
+Convert to a relation with nonnegative coefficients in \(\{0,\dots,p-1\}\) by replacing \(-3\) with \(p-3\):
+\[
+u+v+w+(p-3)t = 0 \quad\text{in }\mathbb F_p^3.
+\]
+This corresponds to a subsequence of \(A^{[p-1]}\) because:
+- coefficients of \(u,v,w\) are 1;
+- coefficient of \(t\) is \(p-3\le p-1\) (since \(p\ge 5\)).
+
+The length of this subsequence is
+\[
+1+1+1+(p-3)=p,
+\]
+so it is a short zero-sum (length \(\le p\)), contradiction. ∎
+
+---
+
+## Corollary (caps with no “3-point centroid”).
+For \(p\ge 5\), any 8-point extremal support \(A\) must avoid both:
+1) collinear triples (\(u+v=2w\)), and  
+2) centroid 4-tuples (\(u+v+w=3t\)).
+
+So \(A\) must be simultaneously a **cap** and **3-centroid-free**.
+
+This is a substantial strengthening: forbidding \(u+v=2w\) is a “3-term AP” constraint on every line; forbidding \(u+v+w=3t\) is a higher-order affine restriction that cuts down random sets dramatically, and may explain why \(p=3,5\) have special constructions but \(p=7\) appears to fail.
+
+---
+
+## Next move (still one-step, but concrete)
+The next structural step is to generalize this to:
+
+> For any \(k\in\{2,3,4\}\), \(A\) cannot contain distinct \(a_1,\dots,a_k,t\) with \(a_1+\cdots+a_k = kt\),
+
+since it yields a length-\(p\) zero-sum \(a_1+\cdots+a_k + (p-k)t=0\) provided \(p\ge k+1\).
+
+I will carry this out next, then attempt to combine these forbidden configurations with a finite-geometry counting argument (hyperplane/line incidences in \(\mathbb F_p^3\)) to show that for \(p\ge 7\), every 8-point cap necessarily contains one of these centroid configurations—forcing failure of the 8-point extremal pattern.
+
+---
+
+## Verification requests (forwarded exactly)
+[VERIFY: (1) SNF, \(\mathbb Z\)-kernel basis, and minimal \(\ell_1\) weight in \(\ker_{\mathbb F_7}(M)\) for the specified 3×8 matrix; (2) exhaustive GL(3,7)-reduced DP sweep to test whether any 8-point support \(A\subset\mathbb F_7^3\) has \(A^{[6]}\) short-zero-sum-free (no zero-sum of length ≤7).]
+[in=19,959 out=902]
+
+======================================================================
+[T:E] [18:06:40] THEORIST eval turn 8
+======================================================================
+
+COMMIT  
+Good. Keep going.  
+---LOG---  
+Worker added a second concrete structural lemma: an extremal 8-point support must avoid distinct 4-tuples with \(u+v+w=3t\) (gives a length-\(p\) zero-sum via coefficient \(p-3\)), strengthening the finite-geometry obstruction toolkit beyond “no 3 collinear.” Approaches tried: 3; this is continued progress within the finite-geometry/affine-configuration exclusion approach, producing another general necessary condition. Lakatos threshold still not reached.
+[in=18,707 out=123]

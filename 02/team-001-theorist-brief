@@ -1,0 +1,42 @@
+# Research Briefing (THEORIST thread)
+
+**Goal:** Prove that η(C_p³) = 8(p−1) + 1 for all primes p ≥ 3, or find a counterexample. Computational evidence (verified) suggests η(C_3³) = 17 = 8(2)+1 and η(C_5³) = 33 = 8(4)+1. The primary deliverable is a PROOF for general p, not more computation. Secondary: characterize the GL(3,p)-orbit structure of extremal short-zero-sum-free sequences in C_p³.
+
+---
+
+### Round 1  (15:31)
+
+You proved a clean, simple reduction: working in G = C_p^3 (the 3‑dimensional vector space over F_p), any short‑zero‑sum‑free multiset (sequence) cannot use any element p or more times (p copies of the same vector sum to 0), so every multiplicity ≤ p−1; hence a sequence of length ≥ 8(p−1)+1 must be supported on at least 9 distinct points, and conversely any extremal of length 8(p−1) with only ≤8 support points must use exactly p−1 copies of each support element (which matches the verified extremals for p=3,5). This isolates the real hard case to sequences supported on ≥9 distinct points and reduces the main conjecture to a purely set/linear-algebra statement: show any such 9‑point (or larger) support with total size ≥8(p−1)+1 forces a short zero‑sum subsequence of length ≤ p. Good, necessary groundwork has been laid, but the core combinatorial/linear-algebra argument to finish the general proof remains to be done. Vibe check: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.03** | Tokens: 9,670 in / 1,258 out
+
+### Round 2  (15:34)
+
+Goal: show η(C_p^3)=8(p−1)+1 for all primes p≥3 (verified computationally for p=3,5). What happened this turn: the worker set up a natural geometric reduction—project F_p^3 onto a plane and study how the sequence’s multiplicities distribute across the p^2 parallel lines (fibers). They defined the fiber-weight function and proved the trivial but necessary pigeonhole facts: given m distinct support points some line must contain at least ⌈m/p^2⌉ distinct points, and each distinct point can have multiplicity at most p−1, so a line’s total weight is bounded by t(p−1). However, no new additive-structure lemma was produced to turn those counting observations into the crucial quantitative statement that some fiber actually carries enough total multiplicity to force a short zero-sum via the known 2D invariant η(C_p^2)=3p−2. In short: useful setup and the right viewpoint were established, but the round stalled before a committed technical move (no averaging/structure argument, no GL(3,p)-orbit analysis, and no contradiction/constructive extremal family was carried out). Needed next: a concrete projection/averaging lemma or a different structural attack (e.g. refine multiplicity vs. support tradeoffs, exploit known 2D zero-sum structure, or pursue polynomial/Alon–Dubiner style bounds) and a clear plan to convert a “crowded line” into a short zero-sum; until that is done the project is stuck. (red)
+
+**Cost so far: $0.07** | Tokens: 22,215 in / 2,815 out
+
+### Round 3  (15:36)
+
+We reframed the projection approach concretely: pick a linear projection from C_p^3 to C_p^2 and view S as fibers (affine lines) over each 2D point; then showed exactly when a short zero-sum in the projection lifts to a short zero-sum upstairs — namely, after choosing a linear section the projected points must sum to zero in C_p^2 and the chosen fiber-parameters (one coordinate along each affine line) must also sum to zero in F_p. In short, the problem cleanly decouples into a 2D zero-sum condition (which standard projection/counting arguments can supply) plus a 1D constrained zero-sum among fiber-multiplicities, and that 1D requirement is the precise bottleneck to resolve for the general proof (or to exploit when building a counterexample); we have a correct, usable criterion but not yet the final argument that the fiber-sum condition always holds for all primes p (computations for p=3,5 agree with the conjecture). (yellow) = working but unclear if productive.
+
+**Cost so far: $0.10** | Tokens: 38,439 in / 4,779 out
+
+### Round 4  (15:38)
+
+This round committed to the “project to a plane and pad the kernel” strategy: the worker proved a lifting lemma that would let a short zero-sum found in a 2D projection be completed to a short zero-sum in the 3D group provided there are enough terms lying in the projection’s 1‑dimensional kernel. However the argument contains a crucial gap: it implicitly asserted that any multiset of p−1 elements in a cyclic group C_p has subsums covering the whole group, which is false (e.g. p−1 copies of the same element do not). The evaluator asked for one concrete next move, so the clear fix is to make the lemma quantitative and avoid that false blanket claim — a concrete plan is to average over all surjective linear projections G→F_p^2 and use double counting to show there exists a projection for which (a) the image sequence contains a short zero-sum of some length r and (b) the kernel-multiplicity m_K is ≥ p−r; alternatively, bring in precise subset-sum tools (Olson-type bounds or Dias da Silva–Hamidoune results) to control when a kernel-multiset of a given multiplicity attains every residue. I will now try the averaging/double-counting route to produce an explicit inequality relating |S| to p that forces the desired short zero-sum unless S has a very rigid, classifiable structure (which would then give the extremal orbit description). Progress is tangible but the current lemma is invalid without the extra work, so status: (yellow) = working but unclear if productive.
+
+**Cost so far: $0.14** | Tokens: 58,784 in / 6,530 out
+
+### Round 5  (15:43)
+
+In this round I executed the proposed “average over kernels” idea: by double-counting incidences between sequence elements and 1‑dimensional subspaces (lines) in G = F_p^3 I proved the correct identity for the average intersection size, namely the average number of terms of S lying in a line is (|S| − v0)/(p^2+p+1) + v0, where v0 is the multiplicity of 0; I corrected an earlier misstatement and noted |L| = p^2+p+1. For the conjectured extremal length |S| = 8(p−1)+1 (and v0 ≤ p−1) this average is about 8/p, so you cannot force Ω(p) mass into any single line by any averaging-over-lines argument — the method only yields O(1) mass per line and thus cannot meet the kernel-mass threshold required by the lifting step. In short, this gives a concrete scaling obstruction that explains why several independent attempts (support-reduction, projection/fiber averaging, kernel-padding, and now kernel-averaging) all fail by roughly a factor Θ(p); that both narrows the search for a proof and raises the possibility the conjecture might be false, so the natural next move is to pivot to small-prime computation to hunt for counterexamples or new structural clues. (yellow) = working but unclear if productive.
+
+**Cost so far: $0.17** | Tokens: 82,824 in / 8,239 out
+
+### Round 6  (15:46)
+
+We tried to make progress on the conjecture that η(C_p^3) = 8(p−1)+1 by setting up a concrete counting framework that would force, for a long sequence S in (Z/p)^3, the existence of a 2-dimensional projection whose image contains a short zero-sum and whose kernel has enough multiplicity to "pad" that image-zero-sum back to a short zero-sum in the whole group; the worker defined a Good(projection, r) event capturing this and then counted how many surjective linear maps kill a given r-term sum, correcting an arithmetic slip in the middle, but the argument never reaches the needed global inequality (and the worker could not run small-case computations to test or refine the bounds), so the core scaling obstruction that prevented a clean lift remains unresolved and the Lakatos-style computational check was not completed. (yellow) = working but unclear if productive.
+
+**Cost so far: $0.22** | Tokens: 111,910 in / 10,776 out
+

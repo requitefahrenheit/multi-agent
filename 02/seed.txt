@@ -1,0 +1,177 @@
+# Research Seed v6: η(C_p³) — Proof-Oriented
+
+# 
+
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+
+# 
+
+# | Group | η value | Extremal length | Extremal structure |
+
+# |—––|———|—————–|—————––|
+
+# | C_2³  | 8       | 7               | ? |
+
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+
+# | C_5³  | ≥ 33    | 32              | 8 elements × mult 4 = 8(p−1) |
+
+# 
+
+# The length-32 witness for C_5³:
+
+# (1,0,0)⁴, (1,0,1)⁴, (1,1,0)⁴, (1,1,1)⁴,
+
+# (2,0,1)⁴, (2,1,0)⁴, (2,1,2)⁴, (2,2,1)⁴
+
+# Verified: no zero-sum subsequence of length 1–5 among all 242,824 subsequences.
+
+# One-element maximal: no element can be added.
+
+# DFS found no length-33 witness (845K nodes, exhaustive under heuristic ordering).
+
+# 
+
+# ## KNOWN THEORY
+
+# 
+
+# | Result | Status |
+
+# |––––|––––|
+
+# | η(C_p) = p | Known (EGZ) |
+
+# | η(C_p²) = 3p − 2 | Known |
+
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ construction) |
+
+# | η(C_p³) ≥ 8(p−1) + 1 = 8p − 7 | NEW (this project, p=3,5) |
+
+# 
+
+# ## CONJECTURED: η(C_p³) = 8p − 7 for all primes p ≥ 3
+
+# 
+
+# Evidence:
+
+# - p=3: 8(3)−7 = 17 ✓ (exact, certified both directions)
+
+# - p=5: 8(5)−7 = 33, and we have length-32 witness + failure at 33
+
+# - Extremals have support size exactly 8 with uniform multiplicity p−1
+
+# - This matches |support| = 8 = number of elements in an affine cap in AG(3,3)
+
+# 
+
+# ## KEY STRUCTURAL OBSERVATIONS
+
+# 
+
+# 1. SUPPORT SIZE 8: Both p=3 and p=5 extremals have exactly 8 support
+
+# elements. The number 8 is the maximum cap size in AG(3,3) but it’s
+
+# unclear why this persists for p=5 (where AG(3,5) caps are larger).
+
+# 
+
+# 2. UNIFORM MULTIPLICITY p−1: All support elements appear exactly p−1
+
+# times. This is the maximum allowed (p copies of any element give a
+
+# zero-sum of length p).
+
+# 
+
+# 3. NON-BINARY SUPPORT: For p=5, the extremal uses elements outside
+
+# {0,1}³. The support {(1,0,0),(1,0,1),(1,1,0),(1,1,1),(2,0,1),
+
+# (2,1,0),(2,1,2),(2,2,1)} is NOT a {0,1}³-type set under any
+
+# GL(3,5) transformation.
+
+# 
+
+# 4. ONE-ELEMENT MAXIMALITY: The length-8(p-1) witnesses are
+
+# one-element maximal — the Σ_{≤p-1} sets cover all of C_p³.
+
+# This is a strong algebraic condition on the support.
+
+# 
+
+# ## PROOF DIRECTIONS (prioritized)
+
+# 
+
+# A. PROVE THE LOWER BOUND η(C_p³) ≥ 8(p−1)+1 FOR ALL p:
+
+# - Construct an explicit 8-element set S_p ⊂ C_p³ for each prime p
+
+# such that S_p^{[p-1]} is short-zero-sum-free.
+
+# - What property must S_p satisfy? The condition is: no nonempty
+
+# subset of size ≤ p drawn from S_p^{[p-1]} sums to zero.
+
+# - Equivalently: for each k=1,…,p, and each multisubset T of S_p
+
+# with |T|=k and multiplicities ≤ p−1, we need Σ(T) ≠ 0.
+
+# - Can this be achieved by a construction related to caps, Sidon-like
+
+# sets, or sum-free sets in F_p³?
+
+# 
+
+# B. PROVE THE UPPER BOUND η(C_p³) ≤ 8(p−1)+1:
+
+# - Show every sequence of length 8(p−1)+1 over C_p³ contains a
+
+# nonempty zero-sum subsequence of length ≤ p.
+
+# - Possible approach: pigeonhole on multiplicities. If all mults are
+
+# p−1, support has ≤ 8 elements. If some mult is ≥ p, immediate
+
+# zero-sum. So the interesting case is support size 8, uniform mult p−1.
+
+# - Why can’t support size 9 work? What goes wrong?
+
+# 
+
+# C. CHARACTERIZE THE GL(3,p)-ORBITS OF EXTREMAL SUPPORTS:
+
+# - For p=3, how many non-isomorphic extremal sequences exist?
+
+# - For p=5, is the extremal support unique up to GL(3,5)?
+
+# - What invariants distinguish extremal supports from non-extremal
+
+# 8-element sets?
+
+# 
+
+# ## RULES FOR THIS RUN
+
+# 
+
+# - The THEORIST thread CANNOT use the compute tool. It must reason
+
+# from the verified facts above and produce proofs/conjectures.
+
+# - The COMPUTER thread runs computations ONLY when the theorist
+
+# requests specific verification or exploration.
+
+# - The CRITIC thread evaluates proof attempts for correctness.
+
+# - A proof that works for all p is worth infinitely more than
+
+# computing η(C_7³).

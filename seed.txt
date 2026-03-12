@@ -1,0 +1,93 @@
+# Research Seed v7: η(C_p³) — Comprehensive Verified Facts
+#
+# ## VERIFIED COMPUTATIONAL RESULTS (do not re-derive)
+#
+# | Group | η value | Extremal length | Extremal structure |
+# |-------|---------|-----------------|-------------------|
+# | C_2³  | 8       | 7               | 7 elements (all nonzero {0,1}³ vectors × mult 1) |
+# | C_3³  | 17      | 16              | 8 elements × mult 2 = 8(p−1) |
+# | C_5³  | 33*     | 32              | 8 elements × mult 4 = 8(p−1) |
+#
+# *η(C_5³) ≥ 33 is verified. η(C_5³) = 33 is strongly supported by
+# exhaustive DFS failure at length 33 (845K nodes) but not rigorously
+# certified as an upper bound.
+#
+# ## The length-32 witness for C_5³ (VERIFIED)
+#
+# Support (8 elements):
+#   A₈ = {(1,0,0), (1,0,1), (1,1,0), (1,1,1),
+#          (2,0,1), (2,1,0), (2,1,2), (2,2,1)}
+# Multiplicity: each element appears 4 times (total 32)
+#
+# Verification:
+# - All 242,824 subsequences of length 1-5 checked: ZERO short zero-sums
+# - One-element maximal: Σ_{≤4}(A₈) covers all 124 nonzero elements
+# - Explicitly: |Σ₁|=8, |Σ₂|=30, |Σ₃|=73, |Σ₄|=123, |Σ₅|=124
+# - ∪_{k=1}^{4} Σ_k = F_5³ \ {0}
+#
+# ## KNOWN THEORY
+#
+# | Result | Status |
+# |--------|--------|
+# | η(C_p) = p | Known (EGZ theorem) |
+# | η(C_p²) = 3p − 2 | Known |
+# | D(C_p³) = 3p − 2 | Known (Olson) |
+# | η(C_p³) ≥ 7p − 6 | Known ({0,1}³ \ {0} × mult p-1, gives 7(p-1)) |
+# | η(C_p³) ≥ 8(p−1) + 1 | Verified for p=3,5 only |
+#
+# ## STRUCTURAL RESULTS FROM PRIOR RUNS
+#
+# ### Extremal reduction lemma (PROVED, general p)
+# Any short-zero-sum-free sequence S over C_p³ satisfies:
+# - All multiplicities ≤ p-1 (else p copies of one element = zero-sum)
+# - Length ≤ 8(p-1) implies support size ≤ 8
+# - If length = 8(p-1) with support size 8, then all mults = p-1
+# Therefore: proving η ≤ 8(p-1)+1 reduces to showing every 9-element
+# support with mults ≤ p-1 forces a short zero-sum.
+#
+# ### Kernel reformulation (PROVED, general p)
+# An 8-element support A gives a 3×8 matrix M over F_p with 5D kernel.
+# A^{[p-1]} is short-zero-sum-free iff ker(M) contains NO nonzero
+# vector with entries in {0,...,p-1} and entry sum ≤ p.
+#
+# ### Projection scaling obstruction (PROVED, general p)
+# Any proof attempting to force Ω(p) mass into a single 1D kernel
+# via averaging over projections/kernels fails: the average mass
+# in any kernel is O(|S|/p²) = O(1/p). This rules out ALL naive
+# projection/averaging approaches.
+#
+# ### Computational evidence for p=7 (NEGATIVE)
+# Random search over 3000+ 8-element subsets of F_7³ found NO
+# extremal supports (no A with A^{[6]} short-zero-sum-free).
+# This suggests the conjecture η(C_p³) = 8(p-1)+1 may be FALSE
+# for p ≥ 7. The 8-element uniform-multiplicity pattern might
+# only work for small primes.
+#
+# ## OPEN QUESTIONS (prioritized)
+#
+# 1. What is η(C_7³)? Is it 49 = 8(6)+1, or something else?
+# 2. If η(C_7³) ≠ 49, what is the correct formula for η(C_p³)?
+# 3. Why do extremal 8-point supports exist for p=3,5 but
+#    (apparently) not for p=7?
+# 4. Is the extremal support unique up to GL(3,p) for p=3? For p=5?
+# 5. What geometric property characterizes extremal supports?
+#
+# ## ALGORITHMIC TOOLKIT (verified, reuse freely)
+#
+# ### Bitset DP for short-zero-sum detection
+# Track Σ_k (set of achievable sums using exactly k elements,
+# respecting multiplicities) as bitsets over the group. When adding
+# element z: Σ_k' = Σ_k ∪ (Σ_{k-1} + z). Reject z if -z ∈ Σ_{≤p-2}.
+# For p=5: 125-element group, bitsets are 125-bit integers.
+# For p=7: 343-element group, bitsets are 343-bit integers.
+#
+# ### DFS with heuristics
+# Fix first element (WLOG by GL action). Enforce nondecreasing
+# element indices. Fill each element to multiplicity p-1 before
+# trying new elements. This heuristic finds the length-32 witness
+# for p=5 in 50 nodes / 0.01 seconds.
+#
+# ### Meet-in-the-middle for kernel weight
+# Split 8-point support into two 4-sets. Enumerate all bounded-weight
+# sums on each half (O(p⁴) each). Check for canceling pairs with
+# total weight ≤ p. Certified correct for p=3,5.
